@@ -3,6 +3,8 @@
 'use strict'; const HOME = 'https://dhruvg0ya1.github.io/kachumbar-game/', link = p => HOME + (p || '');
 // counting visits without cookies: put the GoatCounter code here once the account exists. Empty: nothing is counted and nothing is sent
 const CODE = '', count = name => { if (CODE && location.protocol === 'https:') new Image().src = `https://${CODE}.goatcounter.com/count?p=${encodeURIComponent(name)}&e=true&rnd=${Math.random().toString(36).slice(2, 8)}` };
+// how many are new, and how many come back the next day and after a week. Only the day of the first visit is kept, on the player's own phone
+{ const d = Math.floor((Date.now() + 198e5) / 864e5), S = UI.store.get('since', null); if (!S) { UI.store.set('since', {d, k: []}); count('new-player') } else for (const [k, a, b] of [['back-next-day', 1, 1], ['back-after-a-week', 7, 13]]) if (d - S.d >= a && d - S.d <= b && !S.k.includes(k)) { S.k.push(k); UI.store.set('since', S); count(k) } }
 const load = src => new Promise((r, x) => { const i = new Image(); i.onload = () => r(i); i.onerror = x; i.src = src });
 // a square picture, 1080 x 1080: {faces: [[file, x, size]], top, head, sub, rows: [[left, right, gold]], dots: [bool]}
 async function poster(o) {
