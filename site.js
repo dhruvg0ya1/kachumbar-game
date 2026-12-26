@@ -17,9 +17,10 @@ UI.rules = () => `<h1>How to play</h1><p class="big">Empty your tiffin first. A 
 <div><dt>Same to same</dt><dd>Somebody serves samosa and you have one too? Throw yours on top for free, even when it is not your turn.</dd></div>
 <div><dt>Kachumbar!</dt><dd>Press the button before you go down to one card. If you forget, you take two. If another player forgets, catch them. The kachumbar card itself goes with every roti, rice, sabzi and snack.</dd></div></dl>
 <h2>The end</h2><p>The round ends when one tiffin is empty. Everybody else gets one last bite. Then every card left is one dirty dish, and a power left is three. You play as many rounds as there are players. After every round you can play on or end the evening. Then whoever has the most dishes washes them. A power can never be your last card. If only a power is left, change it for a new card.</p>
+<h2>Friends on one phone</h2><p>Two to four people can share one phone or tablet. Type the names, then pass it around: your cards stay hidden until you say it is you. Empty chairs can be taken by the computer. Same to same is only for the computer players here, because asking you would give your cards away.</p>
 <h2>All famous jodis</h2><div class="jodis">${jodis.map(([a, b]) => `<span><img src="${pic(F[a])}" alt="" loading="lazy"><img src="${pic(F[b])}" alt="" loading="lazy"><b>${a}</b> and <b>${b}</b></span>`).join('')}</div>
 <h2>All powers</h2><div class="plist">${DATA.powers.map(p => `<button data-c="${p.name}" style="--c:${DATA.groups[p.group]}"><img src="${pic(p)}" alt="" loading="lazy"><span><b>${p.name}</b>${p.text}</span></button>`).join('')}</div>`;
-UI.wire = r => $$('[data-c]', r).forEach(b => b.onclick = () => look(F[b.dataset.c]));
+Object.assign(UI, {plate, pc}); UI.wire = r => $$('[data-c]', r).forEach(b => b.onclick = () => look(F[b.dataset.c]));
 // ---------- start page
 const yes = {j: ['Jodi! Made for each other.', 'Jodi! Nobody argues with this.', 'Jodi! You would serve again.'], y: ['Yes, that goes.', 'Of course. Every day.', 'Yes. Simple and good.'], n: ['Never. Dadi is watching.', 'No match. Put it back.', 'No. Who eats that together?']}; let Q, run = 0;
 function quiz() {
@@ -40,11 +41,11 @@ $('#kinds').innerHTML = [['', 'All'], ...DATA.kinds.map(k => [k[0], k[1]]), ['P'
 // ---------- which page
 const did = {};
 function route() {
-  const p = ({'#/play': 'play', '#/rules': 'rules', '#/cards': 'cards'})[location.hash.split('?')[0]] || 'home', was = document.body.dataset.page; document.body.dataset.page = p; UI.close(); UI.unsheet(); for (const i of ['home', 'rules', 'cards', 'play']) $('#' + i).hidden = i !== p; if (was === 'play' && p !== 'play') { UI.leave(); Fx.steam([]); Fx.rain(0) }
+  const p = ({'#/play': 'play', '#/rules': 'rules', '#/cards': 'cards', '#/daily': 'daily'})[location.hash.split('?')[0]] || 'home', was = document.body.dataset.page; document.body.dataset.page = p; UI.close(); UI.unsheet(); for (const i of ['home', 'daily', 'rules', 'cards', 'play']) $('#' + i).hidden = i !== p; if (was === 'play' && p !== 'play') { UI.leave(); Fx.steam([]); Fx.rain(0) }
   if (!did[p]) { did[p] = 1; if (p === 'home') home(); if (p === 'rules') { $('#rulebook').innerHTML = UI.rules(); UI.wire($('#rulebook')) } if (p === 'cards') grid() }
-  $('#cast').innerHTML = p === 'home' ? ['chacha', 'bunty', 'guddi'].map(f => `<img src="img/cast/${f}-idle.webp" data-f="${f}" alt="">`).join('') : ''; if (p === 'home') { const s = store.get('game', null), r = $('#resume'); r.hidden = !s; if (s) r.innerHTML = '<a href="#/play">Your last table is still laid. Go on eating</a>' }
-  scrollTo(0, 0); UI.lay(); if (p === 'play') UI.open();
+  $('#cast').innerHTML = p === 'home' || p === 'daily' ? ['chacha', 'bunty', 'guddi'].map(f => `<img src="img/cast/${f}-idle.webp" data-f="${f}" alt="">`).join('') : ''; if (p === 'home') { const s = store.get('game', null), r = $('#resume'); r.hidden = !s; if (s) r.innerHTML = '<a href="#/play">Your last table is still laid. Go on eating</a>' }
+  scrollTo(0, 0); if (p === 'daily') UI.daily(); UI.lay(); if (p === 'play') UI.open(); UI.count(p);
 }
-setInterval(() => { if (document.hidden || document.body.dataset.page !== 'home') return; const i = one($$('#cast img')); if (!i) return; const m = one(['blink', 'blink', 'blink', 'happy', 'think', 'sly']); i.src = `img/cast/${i.dataset.f}-${m}.webp`; setTimeout(() => i.src = `img/cast/${i.dataset.f}-idle.webp`, m === 'blink' ? 140 : 1700) }, 1600);
+setInterval(() => { if (document.hidden || !['home', 'daily'].includes(document.body.dataset.page)) return; const i = one($$('#cast img')); if (!i || i.dataset.hold) return; const m = one(['blink', 'blink', 'blink', 'happy', 'think', 'sly']); i.src = `img/cast/${i.dataset.f}-${m}.webp`; setTimeout(() => i.dataset.hold || (i.src = `img/cast/${i.dataset.f}-idle.webp`), m === 'blink' ? 140 : 1700) }, 1600);
 addEventListener('hashchange', route); route(); if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
 })();

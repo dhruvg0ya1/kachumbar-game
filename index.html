@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#17100c"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Kachumbar"><meta name="format-detection" content="telephone=no">
 <meta name="description" content="Rajma on chawal, yes. Bharta on chawal, never. Build three thalis at a dhaba at night, make jodis and finish your tiffin first. Free in the browser.">
 <meta property="og:title" content="Kachumbar - the desi thali card game"><meta property="og:description" content="Rajma on chawal, yes. Bharta on chawal, never. Sit down at the dhaba and play."><meta property="og:type" content="website"><meta property="og:url" content="https://dhruvg0ya1.github.io/kachumbar-game/"><meta property="og:image" content="https://dhruvg0ya1.github.io/kachumbar-game/img/share.jpg"><link rel="canonical" href="https://dhruvg0ya1.github.io/kachumbar-game/"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="img/icon.png"><link rel="apple-touch-icon" href="img/icon.png"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css"></head>
+<link rel="icon" href="img/icon.png"><link rel="apple-touch-icon" href="img/icon.png"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "Kachumbar", "alternateName": "कचुंबर", "url": "https://dhruvg0ya1.github.io/kachumbar-game/", "image": "https://dhruvg0ya1.github.io/kachumbar-game/img/share.jpg", "description": "A free desi thali card game in the browser. Serve only what is really eaten together.", "genre": ["Card game", "Casual"], "gamePlatform": ["Web browser"], "applicationCategory": "Game", "operatingSystem": "Any", "inLanguage": ["en", "hi"], "numberOfPlayers": {"@type": "QuantitativeValue", "minValue": 1, "maxValue": 4}, "author": {"@type": "Person", "name": "Dhruv Goyal"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "INR"}}</script></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="B" viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="3.4"/><g fill="currentColor"><ellipse cx="14" cy="14" rx="3.6" ry="2.6"/><ellipse cx="26" cy="13" rx="2.6" ry="2"/><ellipse cx="27" cy="24" rx="3.8" ry="2.8"/><ellipse cx="16" cy="27" rx="3" ry="2.2"/></g></symbol>
@@ -21,16 +21,17 @@
 <div id="safe" aria-hidden="true"></div>
 <div id="world" aria-hidden="true"><div id="far"></div><div id="fire"></div><div id="cast"></div><div id="table"></div><div id="shade"></div></div>
 
-<header id="nav"><a class="logo" href="#/">Kachumbar</a><nav><a href="#/rules">Rules</a><a href="#/cards">Cards</a><a class="go" href="#/play">Play</a></nav></header>
+<header id="nav"><a class="logo" href="#/">Kachumbar</a><nav><a href="#/daily">Daily</a><a href="#/rules">Rules</a><a href="#/cards">Cards</a><a class="go" href="#/play">Play</a></nav></header>
 
 <main id="home" class="page">
-  <section class="hero"><div class="lines"><h1><span>Kachumbar</span><i lang="hi">कचुंबर</i></h1><p class="big">Rajma on chawal, yes. Bharta on chawal, never.</p><p>A card game at a dhaba at night. Serve only what really goes together, make famous jodis, and empty your tiffin before the others do.</p><div class="acts"><a class="btn main" href="#/play">Sit down and play</a><a class="btn" href="#/rules">Learn it in two minutes</a></div><p id="resume" hidden></p></div></section>
-  <section class="solid quiz"><div class="wide"><h2>Does it go?</h2><p>The whole game is this one question. Try it.</p><div id="quiz"></div></div></section>
+  <section class="hero"><div class="lines"><h1><span>Kachumbar</span><i lang="hi">कचुंबर</i></h1><p class="big">Rajma on chawal, yes. Bharta on chawal, never.</p><p>A card game at a dhaba at night. Serve only what really goes together, make famous jodis, and empty your tiffin before the others do.</p><div class="acts"><a class="btn main" href="#/play">Sit down and play</a><a class="btn" href="#/daily" id="todays">Today's ten plates</a></div><p id="resume" hidden></p></div></section>
+  <section class="solid quiz"><div class="wide"><h2>Does it go?</h2><p>The whole game is this one question. Try it.</p><div id="quiz"></div><a class="btn main" href="#/daily">Ten plates a day, the same for everybody</a></div></section>
   <section class="solid how"><div class="wide"><h2>One evening at the dhaba</h2><div id="how"></div><a class="btn main" href="#/play">Deal me in</a></div></section>
   <section class="solid meet"><div class="wide"><h2>They are already sitting there</h2><div id="meet"></div></div></section>
   <section class="solid pow"><div class="wide"><h2>And then somebody plays a power</h2><p>They change cards, thalis and turns. Nothing else.</p></div><div id="powers"></div></section>
-  <footer class="solid"><div class="wide"><b class="logo">Kachumbar</b><p>An idea by Sarthak and Dhruv. Made by Dhruv Goyal.</p><nav><a href="#/play">Play</a><a href="#/rules">Rules</a><a href="#/cards">All cards</a></nav></div></footer>
+  <footer class="solid"><div class="wide"><b class="logo">Kachumbar</b><p>An idea by Sarthak and Dhruv. Made by Dhruv Goyal. No account, no ads, no cookies.</p><nav><a href="#/play">Play</a><a href="#/daily">Today's ten</a><a href="#/rules">Rules</a><a href="#/cards">All cards</a></nav><p class="own">Maggi and Hajmola are names of their owners, who have nothing to do with this game.</p></div></footer>
 </main>
+<main id="daily" class="page" hidden></main>
 <main id="rules" class="page" hidden><div class="wide" id="rulebook"></div></main>
 <main id="cards" class="page" hidden><div class="wide"><h1>Every card</h1><p>Tap a card to see everything it goes with.</p><div class="tools"><input id="find" type="search" placeholder="Search a dish, like dosa" aria-label="Search a dish"><div id="kinds" role="group" aria-label="Kind of card"></div></div><div id="grid"></div></div></main>
 
@@ -47,5 +48,5 @@
 </main>
 <div id="cine" aria-live="polite"></div><canvas id="fx" aria-hidden="true"></canvas>
 <div id="sheet" hidden></div><div id="look" hidden></div>
-<script src="data.js"></script><script src="engine.js"></script><script src="fx.js"></script><script src="ui.js"></script><script src="game.js"></script><script src="site.js"></script>
+<script src="data.js"></script><script src="engine.js"></script><script src="fx.js"></script><script src="ui.js"></script><script src="share.js"></script><script src="game.js"></script><script src="daily.js"></script><script src="site.js"></script>
 </body></html>

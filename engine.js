@@ -25,7 +25,10 @@ class Game {
   real(c) { return c.real || c }
   top(k) { return this.T[k][this.T[k].length - 1] }
   food(p) { return this.P[p].hand.filter(c => c.t !== 'P') }
-  s(p, one, many) { return this.P[p].human ? 'You ' + one : this.P[p].name + ' ' + many }
+  // several people on one phone: before a question the phone goes to the one who is asked
+  get shared() { return this.P.filter(p => p.human).length > 1 }
+  async who(p, turn) { if (this.ui.hand && this.shared) await this.ui.hand(p, turn); return this.ui }
+  s(p, one, many) { return this.P[p].human && !this.shared ? 'You ' + one : this.P[p].name + ' ' + many }
 
   // what goes with what
   jodi(a, b) { return !!a && !!b && this.J.has(this.key(a.name, b.name)) }
@@ -103,7 +106,7 @@ class Game {
       const any = me.hand.some(c => this.can(p, c, ctx).length);
       if (!any && ctx.step === 'side') break;
       if (!any && (ctx.step === 'bonus' || ctx.step === 'fresh' || ctx.drawn)) { await this.ui.nothing(p, ctx); break }
-      let a; if (me.human) a = await this.ui.turn(ctx, any); else { await this.ui.think(p, ctx); a = this.bot(p, ctx) }
+      let a; if (me.human) a = await (await this.who(p, 1)).turn(ctx, any); else { await this.ui.think(p, ctx); a = this.bot(p, ctx) }
       if (a.type === 'pass') break;
       if (a.type === 'wash') { me.wash--; await this.ui.wash(p, a.k); this.wipe(a.k); await this.ui.cleared(a.k, 'wash'); const b = this.food(p).some(c => START.includes(c.t)) ? null : this.bread(); if (b) { this.T[a.k].push(b); await this.ui.fresh(a.k, b) } ctx.canDraw = false; ctx.step = 'fresh'; ctx.k = a.k; continue }
       if (a.type === 'draw') { if (me.hand.length === 1 && me.hand[0].t === 'P') { const o = me.hand.pop(); this.used.push(o); await this.ui.changed(p, o) } const d = (await this.draw(p, 1, 'turn'))[0]; ctx.canDraw = false; if (!d) break; ctx.drawn = d; if (!this.can(p, d, ctx).length) { me.wash = Math.min(2, me.wash + 1); await this.ui.nothing(p, ctx); break } continue }
@@ -121,7 +124,7 @@ class Game {
     this.pull(p, c); t.push(c); await this.ui.served(p, c, k, J);
     if (J) {
       r = 'again'; chain.n++; this.P[p].st.jodi++; await this.ui.jodi(p, x, c, k, chain.n);
-      if (chain.n > 1) { const o = this.others(p); if (o.length) { const z = o.length === 1 ? o[0] : this.P[p].human ? await this.ui.pickPlayer('Double jodi! Who takes a card?', o) : this.low(p); await this.draw(z, 1, 'Double jodi', p) } }
+      if (chain.n > 1) { const o = this.others(p); if (o.length) { const z = o.length === 1 ? o[0] : this.P[p].human ? await (await this.who(p)).pickPlayer('Double jodi! Who takes a card?', o) : this.low(p); await this.draw(z, 1, 'Double jodi', p) } }
     } else if (!full && this.full(k) && c.t !== 'M') await this.ui.ready(k, p);
     if (c.t === 'M') {
       if (chain) r = 'again'; if (full) this.P[p].st.full++; await this.ui.sweet(p, c, k, full); this.wipe(k); await this.ui.cleared(k);
@@ -133,7 +136,7 @@ class Game {
   async same(p, c, k) {
     for (const z of this.order(p).sort((a, b) => !!this.P[b].human - !!this.P[a].human)) {
       const m = this.P[z].hand.find(y => y.name === c.name); if (!m || this.P[z].hand.length < 2) continue;
-      if (this.P[z].human ? await this.ui.same(m, k, p) : this.rng() < .7) { this.pull(z, m); this.T[k].push(m); await this.ui.sameDone(z, m, k); return }
+      if (this.P[z].human ? !this.shared && await (await this.who(z)).same(m, k, p) : this.rng() < .7) { this.pull(z, m); this.T[k].push(m); await this.ui.sameDone(z, m, k); return }
     }
   }
   async shouts(p) {
@@ -146,9 +149,9 @@ class Game {
   shout(q) { const x = this.P[q]; if (x.hand.length > 2 || x.shouted) return false; x.shouted = true; return true }
   caught(q) { const x = this.P[q]; if (!x.forgot || x.hand.length !== 1) return null; x.forgot = false; return this.take(q, 2) }
   async blind(p) {
-    const me = this.P[p]; await this.ui.dark(p, true); const c = me.human ? await this.ui.pickBlind(this.shuffle(me.hand.slice())) : this.one(me.hand), ks = this.where(c).filter(() => c.t !== 'P');
+    const me = this.P[p]; await this.ui.dark(p, true); const c = me.human ? await (await this.who(p)).pickBlind(this.shuffle(me.hand.slice())) : this.one(me.hand), ks = this.where(c).filter(() => c.t !== 'P');
     await this.ui.dark(p, false, c, ks.length > 0);
-    if (ks.length) { const k = me.human && ks.length > 1 ? await this.ui.pickThali(`${c.name} fits! Where does it go?`, ks) : ks[0]; await this.serve(p, c, k, {n: 0}) } else await this.draw(p, 1, 'Light Gayi');
+    if (ks.length) { const k = me.human && ks.length > 1 ? await (await this.who(p)).pickThali(`${c.name} fits! Where does it go?`, ks) : ks[0]; await this.serve(p, c, k, {n: 0}) } else await this.draw(p, 1, 'Light Gayi');
   }
 
   // powers
@@ -162,13 +165,13 @@ class Game {
   }
   async hit(z, src, n) {
     const h = this.P[z].hand, m = h.find(c => c.name === 'Nimbu Mirchi'); if (!m || h.length < 2 || z === src || (this.papa !== null && this.papa !== z)) return false;
-    if (this.P[z].human && !await this.ui.shield(src, n, m)) return false;
+    if (this.P[z].human && !await (await this.who(z)).shield(src, n, m)) return false;
     this.pull(z, m); this.used.push(m); await this.ui.power(z, m, null, src); await this.draw(src, 1, 'Nimbu Mirchi', z); return true;
   }
-  async target(p, title) { const o = this.others(p); return o.length === 1 ? o[0] : this.P[p].human ? this.ui.pickPlayer(title, o) : this.low(p) }
+  async target(p, title) { const o = this.others(p); return o.length === 1 ? o[0] : this.P[p].human ? await (await this.who(p)).pickPlayer(title, o) : this.low(p) }
   async Mummy(p, c, nx) { if (!await this.hit(nx, p, 'Mummy')) await this.draw(nx, 2, 'Mummy', p) }
   async Dadi(p) {
-    const o = this.others(p), m = Math.min(...o.map(q => this.P[q].hand.length)), t = o.filter(q => this.P[q].hand.length === m), z = t.length > 1 && this.P[p].human ? await this.ui.pickPlayer('A tie for the thinnest. Who eats?', t) : this.one(t);
+    const o = this.others(p), m = Math.min(...o.map(q => this.P[q].hand.length)), t = o.filter(q => this.P[q].hand.length === m), z = t.length > 1 && this.P[p].human ? await (await this.who(p)).pickPlayer('A tie for the thinnest. Who eats?', t) : this.one(t);
     if (!await this.hit(z, p, 'Dadi')) await this.draw(z, 2, 'Dadi', p);
   }
   async Papa(p) { this.papa = p; await this.ui.state() }
@@ -181,60 +184,60 @@ class Game {
   async Saunf(p) { await this.digest(p) }
   async PadosiAunty(p) {
     const z = await this.target(p, 'Whose card will you pull?'); if (await this.hit(z, p, 'Padosi Aunty')) return;
-    const g = this.P[p].human ? await this.ui.pickHidden(z, this.shuffle(this.P[z].hand.slice())) : this.one(this.P[z].hand); this.pull(z, g); this.give(p, g); await this.ui.moved(z, p, g);
-    const c = this.P[p].human ? await this.ui.pickCard(`You pulled ${g.name}. Which card do you give back?`, () => true) : this.shed(p); this.pull(p, c); this.give(z, c); await this.ui.moved(p, z, c);
+    const g = this.P[p].human ? await (await this.who(p)).pickHidden(z, this.shuffle(this.P[z].hand.slice())) : this.one(this.P[z].hand); this.pull(z, g); this.give(p, g); await this.ui.moved(z, p, g);
+    const c = this.P[p].human ? await (await this.who(p)).pickCard(`You pulled ${g.name}. Which card do you give back?`, () => true) : this.shed(p); this.pull(p, c); this.give(z, c); await this.ui.moved(p, z, c);
   }
   async DamaadJi(p) {
     for (let i = 0; i < 3 && this.P[p].hand.length; i++) {
       const o = this.food(p).filter(c => this.where(c).length); if (!o.length) { if (!i) await this.ui.note('No dish fits right now.', p); break }
-      let c, k; if (this.P[p].human) { const a = await this.ui.pickServe(`VIP service: dish ${i + 1} of 3`, c => this.where(c), 'That is enough'); if (!a) break; ({c, k} = a) } else ({c, k} = this.bot(p, {step: 'bonus', last: true}));
+      let c, k; if (this.P[p].human) { const a = await (await this.who(p)).pickServe(`VIP service: dish ${i + 1} of 3`, c => this.where(c), 'That is enough'); if (!a) break; ({c, k} = a) } else ({c, k} = this.bot(p, {step: 'bonus', last: true}));
       if (!c) break; await this.serve(p, c, k, null);
     }
   }
   async GasKhatam(p) { this.gas = p; await this.ui.state() }
   async LightGayi(p, c, nx) { if (!await this.hit(nx, p, 'Light Gayi')) { this.P[nx].blind = true; await this.ui.state() } }
   async Mehmaan() {
-    const out = []; for (let z = 0; z < this.n; z++) { const n = Math.min(2, this.P[z].hand.length); if (this.P[z].human) out[z] = await this.ui.pickCards(`Pick ${n === 1 ? 'one card' : 'two cards'} for ${this.P[(z + 1) % this.n].name}`, n) }
+    const out = []; for (let z = 0; z < this.n; z++) { const n = Math.min(2, this.P[z].hand.length); if (this.P[z].human) out[z] = await (await this.who(z)).pickCards(`Pick ${n === 1 ? 'one card' : 'two cards'} for ${this.P[(z + 1) % this.n].name}`, n) }
     for (let z = 0; z < this.n; z++) if (out[z]) out[z].forEach(c => this.pull(z, c)); else { out[z] = []; for (let i = Math.min(2, this.P[z].hand.length); i > 0; i--) { const c = this.shed(z); this.pull(z, c); out[z].push(c) } }
     for (let z = 0; z < this.n; z++) this.give((z + 1) % this.n, ...out[z]); await this.ui.passed(out);
   }
   async Vrat(p, c, nx) { if (!await this.hit(nx, p, 'Vrat')) { this.P[nx].skip++; await this.ui.state() } }
   async DoodhUbla(p) {
     const ks = [0, 1, 2].filter(k => this.T[k].length && !this.liz[k]); if (!ks.length) return; const mine = k => this.food(p).filter(c => this.fits(c, k)).length;
-    const k = this.P[p].human ? await this.ui.pickThali('Over which thali does the milk spill?', ks) : ks.sort((a, b) => mine(a) - mine(b))[0]; await this.ui.spill(k); this.wipe(k); await this.ui.cleared(k);
+    const k = this.P[p].human ? await (await this.who(p)).pickThali('Over which thali does the milk spill?', ks) : ks.sort((a, b) => mine(a) - mine(b))[0]; await this.ui.spill(k); this.wipe(k); await this.ui.cleared(k);
   }
   async NamakZyada(p, c, nx) {
     const ks = [0, 1, 2].filter(k => this.T[k].length && !this.liz[k]); if (!ks.length) return;
-    const k = this.P[p].human ? await this.ui.pickThali(`Which thali is too salty? ${this.P[nx].name} takes its top card.`, ks) : this.one(ks); if (await this.hit(nx, p, 'Namak Zyada')) return;
+    const k = this.P[p].human ? await (await this.who(p)).pickThali(`Which thali is too salty? ${this.P[nx].name} takes its top card.`, ks) : this.one(ks); if (await this.hit(nx, p, 'Namak Zyada')) return;
     const x = this.real(this.T[k].pop()); this.give(nx, x); await this.ui.moved(null, nx, x, k); await this.draw(nx, 1, 'Namak Zyada', p);
   }
   async Chipkali(p, c) {
     const free = [0, 1, 2].filter(k => !this.liz[k]), own = c.name === 'Chipkali'; if (!free.length) { if (own) this.used.push(c); return } const mine = k => this.food(p).filter(c => this.fits(c, k)).length;
-    const k = this.P[p].human ? await this.ui.pickThali('Which thali does the chipkali sit on?', free) : free.sort((a, b) => mine(a) - mine(b))[0]; this.liz[k] = {by: p, card: own ? c : null}; await this.ui.lizard(k);
+    const k = this.P[p].human ? await (await this.who(p)).pickThali('Which thali does the chipkali sit on?', free) : free.sort((a, b) => mine(a) - mine(b))[0]; this.liz[k] = {by: p, card: own ? c : null}; await this.ui.lizard(k);
   }
   async MereGharMein(p) {
     const F = this.food(p).filter(c => this.open(c).length); if (!F.length) { await this.ui.note('No food card to serve.', p); return }
-    let c, k; if (this.P[p].human) ({c, k} = await this.ui.pickServe('In your house, everything goes with everything. Serve any food card, anywhere.', c => c.t === 'P' ? [] : this.open(c), null, true));
+    let c, k; if (this.P[p].human) ({c, k} = await (await this.who(p)).pickServe('In your house, everything goes with everything. Serve any food card, anywhere.', c => c.t === 'P' ? [] : this.open(c), null, true));
     else { const o = F.filter(c => !this.where(c).length); c = this.worst(p, o.length ? o : F); k = this.one(this.open(c)) } await this.serve(p, c, k, null);
   }
   async UltaTawa(p) { this.dir = -this.dir; if (this.n === 2) this.again = true; await this.ui.state() }
   async DabbaBadlo(p) { const z = await this.target(p, 'Whose dabba do you want?'); if (await this.hit(z, p, 'Dabba Badlo')) return; const a = this.P[p], b = this.P[z];[a.hand, b.hand] = [b.hand, a.hand]; a.shouted = b.shouted = a.forgot = b.forgot = false; await this.ui.swapped(p, z) }
   async DhaniyaFree(p) {
     if (this.P[p].hand.length < 2) { await this.ui.note('Your last card cannot be given away.', p); return }
-    const c = this.P[p].human ? await this.ui.pickCard('Which card do you give away?', () => true) : this.shed(p), z = await this.target(p, `Who gets ${c.name}?`); if (await this.hit(z, p, 'Dhaniya Free')) return; this.pull(p, c); this.give(z, c); await this.ui.moved(p, z, c);
+    const c = this.P[p].human ? await (await this.who(p)).pickCard('Which card do you give away?', () => true) : this.shed(p), z = await this.target(p, `Who gets ${c.name}?`); if (await this.hit(z, p, 'Dhaniya Free')) return; this.pull(p, c); this.give(z, c); await this.ui.moved(p, z, c);
   }
   async SoanPapdi(p, c) {
     const z = await this.target(p, 'Who gets the Soan Papdi?'), own = c.name === 'Soan Papdi'; if (await this.hit(z, p, 'Soan Papdi')) { if (own) this.used.push(c); return }
     if (own) { c.trips = (c.trips || 0) + 1; if (c.trips > 2) { c.trips = 0; this.used.push(c); await this.ui.note('The box is empty after three gifts. It goes away.', p) } else { this.give(z, c); await this.ui.moved(p, z, c) } } if (this.P[p].hand.length < 2) return;
-    const x = this.P[p].human ? await this.ui.pickCard(`Which card goes with the box to ${this.P[z].name}?`, () => true) : this.shed(p); this.pull(p, x); this.give(z, x); await this.ui.moved(p, z, x);
+    const x = this.P[p].human ? await (await this.who(p)).pickCard(`Which card goes with the box to ${this.P[z].name}?`, () => true) : this.shed(p); this.pull(p, x); this.give(z, x); await this.ui.moved(p, z, x);
   }
   async IceCreamDabba(p) {
     const me = this.P[p], F = this.food(p), names = k => this.data.food.filter(f => f.t !== 'M' && this.fits(f, k)), ks = [0, 1, 2].filter(k => !this.liz[k] && names(k).length); if (!F.length || me.hand.length < 2 || !ks.length) { await this.ui.note('No card to hide. Nothing happens.', p); return }
-    let c, k, say; if (me.human) { ({c, k} = await this.ui.pickServe('Which food card goes into the box, and on which thali?', c => c.t === 'P' ? [] : ks, null, true)); say = await this.ui.pickName(names(k), c) }
+    let c, k, say; if (me.human) { ({c, k} = await (await this.who(p)).pickServe('Which food card goes into the box, and on which thali?', c => c.t === 'P' ? [] : ks, null, true)); say = await (await this.who(p)).pickName(names(k), c) }
     else { const o = []; for (const c of F) for (const k of this.where(c)) if (c.t !== 'M') o.push([c, k]); if (o.length && this.rng() < .45) { [c, k] = this.one(o); say = c.d } else { c = this.shed(p, true); k = this.one(ks); say = this.one(names(k)) } }
     const box = {id: c.id, t: say.t, name: say.name, d: say, real: c, down: true}; this.pull(p, c); this.T[k].push(box); await this.ui.hidden(p, box, k);
     for (const z of this.order(p)) {
-      if (!(this.P[z].human ? await this.ui.doubt(p, say) : this.rng() < (me.hand.length < 3 ? .6 : .35))) { if (!this.P[z].human) await this.ui.note('Okay, I believe you.', z); continue }
+      if (!(this.P[z].human ? await (await this.who(z)).doubt(p, say) : this.rng() < (me.hand.length < 3 ? .6 : .35))) { if (!this.P[z].human) await this.ui.note('Okay, I believe you.', z); continue }
       const lie = c.name !== say.name; box.down = false; if (lie) Object.assign(box, {t: c.t, name: c.name, d: c.d}); await this.ui.opened(z, p, box, k, lie);
       if (lie) { this.T[k].splice(this.T[k].indexOf(box), 1); this.give(p, c); await this.ui.moved(null, p, c, k); await this.draw(p, 2, 'caught lying', z) } else { this.T[k][this.T[k].indexOf(box)] = c; await this.draw(z, 2, 'wrong doubt', p) } return;
     }
@@ -242,19 +245,19 @@ class Game {
   }
   async KalkaKhaana(p) {
     const ks = [0, 1, 2].filter(k => this.T[k].length && !this.liz[k]), n = Math.min(2, this.food(p).length, this.P[p].hand.length - 1); if (!ks.length || n < 1) { await this.ui.note('Nothing to hide away.', p); return }
-    let C, k; if (this.P[p].human) { C = await this.ui.pickCards(`Pick up to ${n === 1 ? 'one food card' : 'two food cards'} to hide under a thali`, n, c => c.t !== 'P', true); if (!C.length) return; k = ks.length > 1 ? await this.ui.pickThali('Under which thali?', ks) : ks[0] }
+    let C, k; if (this.P[p].human) { C = await (await this.who(p)).pickCards(`Pick up to ${n === 1 ? 'one food card' : 'two food cards'} to hide under a thali`, n, c => c.t !== 'P', true); if (!C.length) return; k = ks.length > 1 ? await (await this.who(p)).pickThali('Under which thali?', ks) : ks[0] }
     else { C = []; const F = this.food(p); for (let i = 0; i < n; i++) { const c = this.worst(p, F); F.splice(F.indexOf(c), 1); C.push(c) } k = this.one(ks) }
     for (const c of C) { this.pull(p, c); this.T[k].unshift(c) } await this.ui.tucked(p, k, C);
   }
   async Mixie(p) {
-    const all = this.P.map((_, i) => i); let a, b; if (this.n === 2) [a, b] = all; else if (this.P[p].human) { a = await this.ui.pickPlayer('Mixie: whose cards go in first?', all); b = await this.ui.pickPlayer('And who else?', all.filter(x => x !== a)) }
+    const all = this.P.map((_, i) => i); let a, b; if (this.n === 2) [a, b] = all; else if (this.P[p].human) { a = await (await this.who(p)).pickPlayer('Mixie: whose cards go in first?', all); b = await (await this.who(p)).pickPlayer('And who else?', all.filter(x => x !== a)) }
     else { const s = all.filter(x => x !== p).sort((x, y) => this.P[x].hand.length - this.P[y].hand.length); [a, b] = this.P[p].hand.length > this.P[s[0]].hand.length + 1 ? [p, s[0]] : [s[0], s[s.length - 1]] }
     if (this.P[a].hand.length < this.P[b].hand.length) [a, b] = [b, a]; const m = this.shuffle(this.P[a].hand.concat(this.P[b].hand)), h = Math.ceil(m.length / 2); this.P[a].hand = m.slice(0, h); this.P[b].hand = m.slice(h); for (const x of [a, b]) this.P[x].shouted = this.P[x].forgot = false; await this.ui.swapped(a, b, true);
   }
   async round1(p, title, pick, skip) { // everyone serves one, starting with p. Nobody but p can finish here.
     for (const z of [p, ...this.order(p)]) {
       const o = this.food(z).filter(c => pick(c).length); if (!o.length || (z !== p && this.P[z].hand.length < 2)) continue;
-      let c, k; if (this.P[z].human) { const a = await this.ui.pickServe(title, c => c.t === 'P' ? [] : pick(c), skip); if (!a) continue; ({c, k} = a) } else { await this.ui.think(z); c = this.worst(z, o); k = this.one(pick(c)) } await this.serve(z, c, k, null);
+      let c, k; if (this.P[z].human) { const a = await (await this.who(z)).pickServe(title, c => c.t === 'P' ? [] : pick(c), skip); if (!a) continue; ({c, k} = a) } else { await this.ui.think(z); c = this.worst(z, o); k = this.one(pick(c)) } await this.serve(z, c, k, null);
     }
   }
   async Buffet(p) { await this.round1(p, 'Buffet! Serve one card that fits.', c => this.where(c), 'Nothing for me') }

@@ -41,7 +41,7 @@ Fx.embers = n => { embers = calm ? 0 : n; run() };
 Fx.rain = n => { rain = calm ? 0 : n; run() };
 // ---------- sounds
 let A, out, room, mus;
-function ready() { if (!A) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return false; A = new C(); out = A.createDynamicsCompressor(); out.connect(A.destination); room = A.createGain(); room.gain.value = .75; room.connect(out) } if (A.state === 'suspended') A.resume(); return true }
+function ready() { if (!A) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return false; A = new C(); out = A.createDynamicsCompressor(); out.connect(A.destination); room = A.createGain(); room.gain.value = .75; room.connect(out) } if (A.state === 'suspended') A.resume().catch(() => { }); return true }
 const env = (t, a, d, v) => { const e = A.createGain(); e.gain.setValueAtTime(.0001, t); e.gain.exponentialRampToValueAtTime(v, t + a); e.gain.exponentialRampToValueAtTime(.0001, t + a + d); return e };
 function tone(f, t, d, v, type = 'sine', to, dest = room) { const o = A.createOscillator(), e = env(t, .004, d, v); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); o.connect(e); e.connect(dest); o.start(t); o.stop(t + d + .1) }
 let nb; function noise(t, d, v, f, q = 1, to, type = 'bandpass', dest = room, a = .005) { if (!nb) { nb = A.createBuffer(1, A.sampleRate * 2, A.sampleRate); const x = nb.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1 } const s = A.createBufferSource(), b = A.createBiquadFilter(), e = env(t, a, d, v); s.buffer = nb; s.loop = true; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t); if (to) b.frequency.exponentialRampToValueAtTime(to, t + d); s.connect(b); b.connect(e); e.connect(dest); s.start(t, Math.random()); s.stop(t + d + .1) }
@@ -65,5 +65,5 @@ function song() {
   }
 }
 Fx.song = on => { Fx.music = on; if (on && ready()) { if (!mus) { mus = A.createGain(); mus.gain.value = .5; mus.connect(out) } mus.gain.setTargetAtTime(.5, A.currentTime, .3); nextT = A.currentTime + .1; clearInterval(tick); tick = setInterval(song, 180); song() } else if (mus) { clearInterval(tick); mus.gain.setTargetAtTime(.0001, A.currentTime, .2) } };
-document.addEventListener('visibilitychange', () => { if (!A) return; if (document.hidden) { clearInterval(tick); A.suspend() } else { A.resume(); if (Fx.music) { nextT = A.currentTime + .1; tick = setInterval(song, 180) } } });
+document.addEventListener('visibilitychange', () => { if (!A) return; if (document.hidden) { clearInterval(tick); A.suspend() } else { A.resume().catch(() => { }); if (Fx.music) { nextT = A.currentTime + .1; tick = setInterval(song, 180) } } });
 })();
