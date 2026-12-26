@@ -2,6 +2,7 @@
 (function (root) {
 'use strict';
 const START = 'BN', AFTER = 'BN', DISH = 'BSN'; // what may start an empty thali, what may follow a drink, what may take a free side
+const lastOf = (a, f) => { for (let i = a.length; i--;) if (f(a[i])) return i; return -1 };
 class Game {
   constructor({data, players, powers = true, ui, rng = Math.random, hand, rounds}) {
     Object.assign(this, {data, ui, rng, usePowers: powers, handSize: hand || (players.length === 2 ? 9 : 8), n: players.length});
@@ -12,7 +13,7 @@ class Game {
     const add = (t, d) => { const c = {id: ++id, t, name: d.name, d}; this.all.push(c); this.byId[id] = c };
     for (const f of data.food) for (let i = 0; i < f.n; i++) add(f.t, f);
     if (powers) for (const p of data.powers) for (let i = 0; i < p.n; i++) add('P', p);
-    this.round = 0; this.rounds = rounds || (this.n === 2 ? 4 : this.n > 5 ? 3 : this.n); this.T = [[], [], []]; this.deck = []; this.used = []; this.liz = [null, null, null]; this.out = null;
+    this.round = 0; this.rounds = rounds || this.n; this.T = [[], [], []]; this.deck = []; this.used = []; this.aside = []; this.liz = [null, null, null]; this.out = null;
   }
   // small helpers
   r(n) { return Math.floor(this.rng() * n) }
@@ -65,8 +66,8 @@ class Game {
   // everybody in Z takes a card at the same moment
   async drawAll(Z, why, by) { const L = Z.filter(q => q !== this.out).map(q => [q, this.take(q, 1)]); if (L.length) await this.ui.drewAll(L, why, by) }
   // the next roti or rice from the deck, one that is not on a thali yet
-  bread() { const on = this.T.flat().map(x => x.name), f = c => c.t === 'B' && !on.includes(c.name); let i = this.deck.findLastIndex(f); if (i < 0) { this.deck = this.shuffle(this.used.splice(0).concat(this.deck)); i = this.deck.findLastIndex(f) } return i < 0 ? null : this.deck.splice(i, 1)[0] }
-  count() { return this.deck.length + this.used.length + this.P.reduce((s, p) => s + p.hand.length, 0) + this.T.reduce((s, t) => s + t.length, 0) + this.liz.filter(l => l && l.card).length }
+  bread() { const on = this.T.flat().map(x => x.name), f = c => c.t === 'B' && !on.includes(c.name); let i = lastOf(this.deck, f); if (i < 0) { this.deck = this.shuffle(this.used.splice(0).concat(this.deck)); i = lastOf(this.deck, f) } return i < 0 ? null : this.deck.splice(i, 1)[0] }
+  count() { return this.aside.length + this.deck.length + this.used.length + this.P.reduce((s, p) => s + p.hand.length, 0) + this.T.reduce((s, t) => s + t.length, 0) + this.liz.filter(l => l && l.card).length }
 
   // a match, a round, a turn
   async playRound(resume) {
@@ -74,7 +75,7 @@ class Game {
     if (resume) p = this.now;
     else {
       const host = this.round % this.n; this.round++;
-      this.all.forEach(c => { c.trips = 0 }); this.deck = this.shuffle(this.all.slice()); this.used = []; this.T = [[], [], []]; this.liz = [null, null, null]; this.gas = this.papa = this.last = this.out = null; this.dir = 1; this.turns = 0; this.again = false;
+      this.all.forEach(c => { c.trips = 0 }); const R = this.shuffle(this.all.filter(c => c.d.rare)); this.aside = R.slice(1); this.deck = this.shuffle(this.all.filter(c => !this.aside.includes(c))); this.used = []; this.T = [[], [], []]; this.liz = [null, null, null]; this.gas = this.papa = this.last = this.out = null; this.dir = 1; this.turns = 0; this.again = false;
       for (const x of this.P) Object.assign(x, {hand: this.deck.splice(-this.handSize), shouted: false, forgot: false, skip: 0, blind: false, dish: 0, wash: 2});
       for (let k = 0; k < 3; k++) this.T[k].push(this.bread());
       p = (host + 1) % this.n; this.now = p; await this.ui.deal(host);
@@ -87,7 +88,8 @@ class Game {
       await this.shouts(p); if (this.turns > 500) break; if (this.again) this.again = false; else p = this.next(p);
     }
     this.P.forEach(x => { x.dish = x.hand.reduce((s, c) => s + (c.t === 'P' ? 3 : 1), 0); x.total += x.dish }); this.now = null; this.ui.save && this.ui.save(this.round < this.rounds ? this : null);
-    await this.ui.scores(this.round >= this.rounds);
+    // after every round: play more, or end the evening now
+    const last = this.round >= this.rounds, a = await this.ui.scores(last); if (a === 'more' && last) this.rounds++; if (a === 'end') { this.rounds = this.round; this.ui.save && this.ui.save(null) }
   }
   begin(p) {
     if (this.gas === p) this.gas = null; if (this.papa === p) this.papa = null; this.P[p].forgot = false;
@@ -95,7 +97,9 @@ class Game {
   }
   async turn(p, last) {
     const me = this.P[p], chain = {n: 0}, ctx = {step: last ? 'bonus' : 'free', last, k: null, drawn: null, canDraw: !last};
+    me.two = false;
     while (me.hand.length) {
+      if (me.hand.length === 2) me.two = true; // now there is a moment to shout
       const any = me.hand.some(c => this.can(p, c, ctx).length);
       if (!any && ctx.step === 'side') break;
       if (!any && (ctx.step === 'bonus' || ctx.step === 'fresh' || ctx.drawn)) { await this.ui.nothing(p, ctx); break }
@@ -135,7 +139,7 @@ class Game {
   async shouts(p) {
     for (let q = 0; q < this.n; q++) {
       const x = this.P[q]; if (x.hand.length !== 1) { x.shouted = x.forgot = false; continue } if (x.shouted) continue;
-      if (x.human) { if (q !== p) { x.shouted = true; await this.ui.shouted(q) } else { await this.ui.caughtYou(this.others(q)[0]); await this.draw(q, 2, 'forgot to shout Kachumbar') } }
+      if (x.human) { if (q !== p || !x.two) { x.shouted = true; await this.ui.shouted(q) } else { await this.ui.caughtYou(this.others(q)[0]); await this.draw(q, 2, 'forgot to shout Kachumbar') } }
       else if (x.forgot) continue; else if (this.rng() < .85) { x.shouted = true; await this.ui.shouted(q) } else { x.forgot = true; await this.ui.forgot(q) }
     }
   }
@@ -168,11 +172,13 @@ class Game {
     if (!await this.hit(z, p, 'Dadi')) await this.draw(z, 2, 'Dadi', p);
   }
   async Papa(p) { this.papa = p; await this.ui.state() }
-  async BuaJi(p) {
-    const z = await this.target(p, 'Whose tiffin does Bua Ji open?'); if (await this.hit(z, p, 'Bua Ji')) return; let a, b;
-    if (this.P[p].human) [a, b] = await this.ui.swapOne(z); else { b = this.shed(p); a = this.P[z].hand.slice().sort((x, y) => this.where(y).length + (y.t === 'M') - (x.t === 'P') * 2 - this.where(x).length - (x.t === 'M') + (y.t === 'P') * 2)[0] }
-    this.pull(z, a); this.pull(p, b); this.give(p, a); this.give(z, b); await this.ui.moved(z, p, a); await this.ui.moved(p, z, b);
+  // one card of the own tiffin is gone, nobody chooses which. The last card has to be served
+  async digest(p) {
+    const h = this.P[p].hand; if (h.length < 2) { await this.ui.note('The last card is never digested. It has to be served.', p); return }
+    const c = this.pull(p, this.one(h)); this.used.push(c); await this.ui.digested(p, c);
   }
+  async Hajmola(p) { await this.digest(p) }
+  async Saunf(p) { await this.digest(p) }
   async PadosiAunty(p) {
     const z = await this.target(p, 'Whose card will you pull?'); if (await this.hit(z, p, 'Padosi Aunty')) return;
     const g = this.P[p].human ? await this.ui.pickHidden(z, this.shuffle(this.P[z].hand.slice())) : this.one(this.P[z].hand); this.pull(z, g); this.give(p, g); await this.ui.moved(z, p, g);
@@ -268,7 +274,7 @@ class Game {
       let s = this.rng() * .2;
       if (c.t === 'P') {
         s += W * .3 + (min <= 2 ? 3 : .2) + (h.length <= 4 ? 1.6 : 0); const n = c.name;
-        if (n === 'Dabba Badlo') s += (h.length - 1 - min) * 2 - 1; if (n === 'Kal ka Khaana' || n === 'Damaad Ji') s += n === 'Damaad Ji' ? F.filter(c => this.where(c).length).length - .5 : 4; if (n === 'Mixie') s += (h.length - 1 - min) * .8 - .6; if (n === 'Mere Ghar Mein') s += F.length === 1 ? 9 : 1.5; if (n === 'Soan Papdi') s += 2; if (n === 'Doodh Ubla') s -= .5;
+        if (n === 'Dabba Badlo') s += (h.length - 1 - min) * 2 - 1; if (n === 'Kal ka Khaana' || n === 'Damaad Ji') s += n === 'Damaad Ji' ? F.filter(c => this.where(c).length).length - .5 : 4; if (n === 'Mixie') s += (h.length - 1 - min) * .8 - .6; if (n === 'Mere Ghar Mein') s += F.length === 1 ? 9 : 1.5; if (n === 'Soan Papdi') s += 2; if (n === 'Hajmola' || n === 'Saunf') s += h.length > 2 ? 3.2 : 0; if (n === 'Doodh Ubla') s -= .5;
       } else {
         const t = this.T[k], x = this.top(k), J = x && x.t !== 'W' && this.jodi(c, x); s += (cnt[c.t] || 0) * .15 + (J ? 5 : 0) + 1.2 / Math.max(1, this.where(c).length); if (c.name === 'Kachumbar') s -= ctx.step === 'side' ? 0 : 1.2;
         if (c.t === 'M') s += this.full(k) ? 8 : 2; else { const after = {name: c.name, t: c.t}; for (const y of h) if (y !== c && y.t !== 'P') { if (this.pair(y, after)) s += .25; if (J && this.jodi(y, after)) s += 2.5; if (DISH.includes(c.t) && y.t === 'X' && this.pair(y, after)) s += 1.4 } if (this.kinds(t.concat(c)) >= 3 && !this.full(k)) s += cnt.M ? 1.2 : -.5 }
@@ -280,10 +286,10 @@ class Game {
   }
 
   // keeping a game for later
-  pack() { const c = x => x.real ? {i: x.real.id, n: x.t === 'W' ? null : x.name, d: x.down} : x.id; return JSON.stringify({v: 6, pw: this.usePowers, round: this.round, rounds: this.rounds, now: this.now, dir: this.dir, turns: this.turns, gas: this.gas, papa: this.papa, last: this.last, again: this.again, deck: this.deck.map(c), used: this.used.map(c), T: this.T.map(t => t.map(c)), liz: this.liz.map(l => l && {by: l.by, c: l.card && l.card.id}), P: this.P.map(p => ({...p, hand: p.hand.map(c)}))}) }
+  pack() { const c = x => x.real ? {i: x.real.id, n: x.t === 'W' ? null : x.name, d: x.down} : x.id; return JSON.stringify({v: 7, pw: this.usePowers, round: this.round, rounds: this.rounds, now: this.now, dir: this.dir, turns: this.turns, gas: this.gas, papa: this.papa, last: this.last, again: this.again, deck: this.deck.map(c), used: this.used.map(c), aside: this.aside.map(c), T: this.T.map(t => t.map(c)), liz: this.liz.map(l => l && {by: l.by, c: l.card && l.card.id}), P: this.P.map(p => ({...p, hand: p.hand.map(c)}))}) }
   static unpack(s, data, ui) {
-    const o = JSON.parse(s); if (o.v !== 6) return null; const g = new Game({data, ui, players: o.P, powers: o.pw, rounds: o.rounds}), c = x => { if (typeof x === 'number') return g.byId[x]; const r = g.byId[x.i]; if (!x.n) return {id: r.id, t: 'W', name: 'Tadka', d: r.d, real: r}; const f = data.food.find(f => f.name === x.n); return {id: r.id, t: f.t, name: f.name, d: f, real: r, down: x.d} };
-    for (const k of ['round', 'now', 'dir', 'turns', 'gas', 'papa', 'last', 'again']) g[k] = o[k]; g.deck = o.deck.map(c); g.used = o.used.map(c); g.T = o.T.map(t => t.map(c)); g.liz = o.liz.map(l => l && {by: l.by, card: l.c ? g.byId[l.c] : null}); g.P = o.P.map(p => ({...p, hand: p.hand.map(c)})); return g.count() === g.all.length ? g : null;
+    const o = JSON.parse(s); if (o.v !== 7) return null; const g = new Game({data, ui, players: o.P, powers: o.pw, rounds: o.rounds}), c = x => { if (typeof x === 'number') return g.byId[x]; const r = g.byId[x.i]; if (!x.n) return {id: r.id, t: 'W', name: 'Tadka', d: r.d, real: r}; const f = data.food.find(f => f.name === x.n); return {id: r.id, t: f.t, name: f.name, d: f, real: r, down: x.d} };
+    for (const k of ['round', 'now', 'dir', 'turns', 'gas', 'papa', 'last', 'again']) g[k] = o[k]; g.deck = o.deck.map(c); g.used = o.used.map(c); g.aside = o.aside.map(c); g.T = o.T.map(t => t.map(c)); g.liz = o.liz.map(l => l && {by: l.by, card: l.c ? g.byId[l.c] : null}); g.P = o.P.map(p => ({...p, hand: p.hand.map(c)})); return g.count() === g.all.length ? g : null;
   }
 }
 root.Game = Game;
