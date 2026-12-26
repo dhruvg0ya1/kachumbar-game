@@ -121,7 +121,12 @@ let tt; function toast(t) { let e = $('#toast'); if (!e) { e = document.createEl
 function note(html) { const l = document.createElement('li'); l.innerHTML = html; log.prepend(l); while (log.children.length > 90) log.lastChild.remove() }
 const nam = c => `<b>${esc(c.name)}</b>`;
 // a big moment over the whole table. A tap moves on
-function show(cls, html, ms) { if (FAST) return Promise.resolve(); return new Promise(res => { cine.innerHTML = `<div class="${cls}">${html}</div>`; cine.classList.add('on'); cine.style.setProperty('--t', Math.sqrt(speed())); const x = cine.firstElementChild; let ok = false; const end = () => { if (ok) return; ok = true; if (cine.firstElementChild !== x) return res(); cine.onclick = null; x.classList.add('bye'); setTimeout(() => { if (cine.firstElementChild === x) { cine.innerHTML = ''; cine.classList.remove('on') } }, 260); res() }; setTimeout(() => cine.onclick = end, 250); wait(ms).then(end) }) }
+function show(cls, html, ms) { if (FAST) return Promise.resolve(); return new Promise(res => {
+  // an older big moment fades out while the new one comes in. One that waits for a press is answered, so the game never stands still
+  const go = o => { o.classList.add('bye'); setTimeout(() => { o.remove(); if (!cine.children.length) cine.classList.remove('on') }, 260); if (o.answer) o.answer() };
+  [...cine.children].forEach(go); cine.insertAdjacentHTML('beforeend', `<div class="${cls}">${html}</div>`); cine.classList.add('on'); cine.style.setProperty('--t', Math.sqrt(speed())); cine.onclick = null;
+  const x = cine.lastElementChild; let ok = false; const end = () => { if (ok) return; ok = true; if (cine.lastElementChild === x) { cine.onclick = null; go(x) } res() }; if (ms > 1e8) x.answer = end;
+  setTimeout(() => { if (cine.lastElementChild === x && !ok) cine.onclick = end }, 250); wait(ms).then(end) }) }
 const letters = (t, c = '') => `<h2 class="${c}">${[...t].map((x, i) => `<span style="--i:${i}">${x === ' ' ? '&nbsp;' : esc(x)}</span>`).join('')}</h2>`;
 const round = (i, n) => { const a = i / n * 2 * Math.PI + Math.PI / 2; return `left:${(35.5 + Math.cos(a) * 31).toFixed(1)}%;top:${(12 + Math.sin(a) * 25).toFixed(1)}%;z-index:${Math.round(10 * Math.sin(a)) + 11}` };
 // the player with one card left jumps up and shouts, and the salad flies
