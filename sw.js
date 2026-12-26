@@ -1,5 +1,5 @@
 // keeps the game playable without internet after the first visit. Pictures come from the store, code always tries the net first
-const C = 'kachumbar-9';
+const C = 'kachumbar-10';
 addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html', 'style.css', 'fonts.css', 'data.js', 'engine.js', 'fx.js', 'ui.js', 'share.js', 'game.js', 'daily.js', 'site.js'])).then(() => skipWaiting())));
 addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x)))).then(() => clients.claim())));
 addEventListener('fetch', e => {
