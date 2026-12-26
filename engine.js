@@ -1,7 +1,7 @@
 // The rules of Kachumbar. No screen code here: every picture, wait and question goes through `ui`.
 (function (root) {
 'use strict';
-const START = 'BSDN', AFTER = 'BN', DISH = 'BSDN'; // what may start an empty thali, what may follow a drink, what may take a free side
+const START = 'BN', AFTER = 'BN', DISH = 'BSN'; // what may start an empty thali, what may follow a drink, what may take a free side
 class Game {
   constructor({data, players, powers = true, ui, rng = Math.random, hand, rounds}) {
     Object.assign(this, {data, ui, rng, usePowers: powers, handSize: hand || (players.length === 2 ? 9 : 8), n: players.length});
@@ -32,15 +32,17 @@ class Game {
   kinds(t) { return new Set(t.filter(c => c.t !== 'W').map(c => c.t)).size + t.filter(c => c.t === 'W').length }
   full(k) { return this.kinds(this.T[k]) >= 3 }
   fits(c, k) {
-    if (c.t === 'P' || this.liz[k] || (this.gas !== null && 'SD'.includes(c.t))) return false;
+    if (c.t === 'P' || this.liz[k] || (this.gas !== null && c.t === 'S')) return false;
     const x = this.top(k); if (!x) return START.includes(c.t); if (x.t === 'W' || this.pair(c, x)) return true;
     if (c.t === 'M') return this.full(k); return x.t === 'Q' && AFTER.includes(c.t);
   }
   why(c, k) { // the reason in plain words when a card may not be served on a thali
-    if (this.liz[k]) return 'The chipkali is sitting on that thali.'; if (this.gas !== null && 'SD'.includes(c.t)) return 'Gas khatam! No dal and no sabzi now.';
-    const x = this.top(k); if (!x) return 'An empty thali starts with a dish: roti, rice, dal, sabzi or a snack.'; if (c.t === 'M') return `${c.name} comes last. The thali needs three different kinds first.`;
+    if (this.liz[k]) return 'The chipkali is sitting on that thali.'; if (this.gas !== null && c.t === 'S') return 'Gas khatam! No sabzi and no dal now.';
+    const x = this.top(k); if (!x) return (c.t === 'S' ? 'Nobody starts a thali with a sabzi. ' : '') + 'An empty thali starts with roti, rice or a snack.'; if (c.t === 'M') return `${c.name} comes last. The thali needs three different kinds first.`;
     return `${c.name} does not go with ${x.name}.`;
   }
+  // for powers that serve what does not fit: even they cannot start an empty thali with anything but roti, rice or a snack
+  open(c) { return [0, 1, 2].filter(k => !this.liz[k] && (this.T[k].length || START.includes(c.t))) }
   where(c) { return [0, 1, 2].filter(k => c.t === 'P' ? c.name === 'Tadka' && this.T[k].length && !this.liz[k] : this.fits(c, k)) }
   canPower(p, c) { return c.t === 'P' && c.name !== 'Nimbu Mirchi' && this.P[p].hand.length > 1 && (this.papa === null || this.papa === p) && (c.name !== 'Tadka' || this.where(c).length > 0) }
   // may this card be played now, in this step of the turn?
@@ -48,8 +50,8 @@ class Game {
     if (ctx.drawn && c !== ctx.drawn) return []; if (c.t === 'P') return ctx.step === 'free' && !ctx.drawn && this.canPower(p, c) ? (c.name === 'Tadka' ? this.where(c) : [-1]) : [];
     const ks = this.where(c); return ctx.step === 'side' ? (c.t === 'X' ? ks.filter(k => k === ctx.k) : []) : ctx.step === 'fresh' ? ks.filter(k => k === ctx.k) : ks;
   }
-  // nothing in the tiffin fits: a thali may be washed instead of taking a card
-  washable(p, ctx) { return this.P[p].wash > 0 && ctx.step === 'free' && ctx.canDraw && this.food(p).length && !this.food(p).some(c => this.where(c).length) && [0, 1, 2].every(k => this.T[k].length) ? [0, 1, 2].filter(k => !this.liz[k]) : [] }
+  // nothing in the tiffin fits: a clean plate may be used instead of taking a card. Start it with your own roti, rice or snack. If you have none, it comes with a roti or rice from the deck
+  washable(p, ctx) { return this.P[p].wash > 0 && ctx.step === 'free' && ctx.canDraw && this.food(p).length && !this.food(p).some(c => this.where(c).length) ? [0, 1, 2].filter(k => !this.liz[k]) : [] }
   low(p) { const o = this.others(p), m = Math.min(...o.map(q => this.P[q].hand.length)); return this.one(o.filter(q => this.P[q].hand.length === m)) }
 
   // cards moving
@@ -60,6 +62,10 @@ class Game {
     this.give(q, ...got); return got;
   }
   async draw(q, n, why, by) { if (q === this.out) return []; const got = this.take(q, n); await this.ui.drew(q, got, why, by); return got }
+  // everybody in Z takes a card at the same moment
+  async drawAll(Z, why, by) { const L = Z.filter(q => q !== this.out).map(q => [q, this.take(q, 1)]); if (L.length) await this.ui.drewAll(L, why, by) }
+  // the next roti or rice from the deck, one that is not on a thali yet
+  bread() { const on = this.T.flat().map(x => x.name), f = c => c.t === 'B' && !on.includes(c.name); let i = this.deck.findLastIndex(f); if (i < 0) { this.deck = this.shuffle(this.used.splice(0).concat(this.deck)); i = this.deck.findLastIndex(f) } return i < 0 ? null : this.deck.splice(i, 1)[0] }
   count() { return this.deck.length + this.used.length + this.P.reduce((s, p) => s + p.hand.length, 0) + this.T.reduce((s, t) => s + t.length, 0) + this.liz.filter(l => l && l.card).length }
 
   // a match, a round, a turn
@@ -70,7 +76,7 @@ class Game {
       const host = this.round % this.n; this.round++;
       this.all.forEach(c => { c.trips = 0 }); this.deck = this.shuffle(this.all.slice()); this.used = []; this.T = [[], [], []]; this.liz = [null, null, null]; this.gas = this.papa = this.last = this.out = null; this.dir = 1; this.turns = 0; this.again = false;
       for (const x of this.P) Object.assign(x, {hand: this.deck.splice(-this.handSize), shouted: false, forgot: false, skip: 0, blind: false, dish: 0, wash: 2});
-      for (let k = 0; k < 3; k++) { const i = this.deck.findLastIndex(c => c.t === 'B' && !this.T.flat().some(x => x.name === c.name)); this.T[k].push(this.deck.splice(i, 1)[0]) }
+      for (let k = 0; k < 3; k++) this.T[k].push(this.bread());
       p = (host + 1) % this.n; this.now = p; await this.ui.deal(host);
     }
     while (true) {
@@ -92,10 +98,10 @@ class Game {
     while (me.hand.length) {
       const any = me.hand.some(c => this.can(p, c, ctx).length);
       if (!any && ctx.step === 'side') break;
-      if (!any && (ctx.step === 'bonus' || ctx.drawn)) { await this.ui.nothing(p, ctx); break }
+      if (!any && (ctx.step === 'bonus' || ctx.step === 'fresh' || ctx.drawn)) { await this.ui.nothing(p, ctx); break }
       let a; if (me.human) a = await this.ui.turn(ctx, any); else { await this.ui.think(p, ctx); a = this.bot(p, ctx) }
       if (a.type === 'pass') break;
-      if (a.type === 'wash') { me.wash--; await this.ui.wash(p, a.k); this.wipe(a.k); await this.ui.cleared(a.k); ctx.canDraw = false; ctx.step = 'fresh'; ctx.k = a.k; continue }
+      if (a.type === 'wash') { me.wash--; await this.ui.wash(p, a.k); this.wipe(a.k); await this.ui.cleared(a.k, 'wash'); const b = this.food(p).some(c => START.includes(c.t)) ? null : this.bread(); if (b) { this.T[a.k].push(b); await this.ui.fresh(a.k, b) } ctx.canDraw = false; ctx.step = 'fresh'; ctx.k = a.k; continue }
       if (a.type === 'draw') { if (me.hand.length === 1 && me.hand[0].t === 'P') { const o = me.hand.pop(); this.used.push(o); await this.ui.changed(p, o) } const d = (await this.draw(p, 1, 'turn'))[0]; ctx.canDraw = false; if (!d) break; ctx.drawn = d; if (!this.can(p, d, ctx).length) { me.wash = Math.min(2, me.wash + 1); await this.ui.nothing(p, ctx); break } continue }
       if (!this.can(p, a.c, ctx).includes(a.k ?? -1)) throw Error('may not play ' + a.c.name);
       ctx.drawn = null; ctx.canDraw = false;
@@ -115,7 +121,7 @@ class Game {
     } else if (!full && this.full(k) && c.t !== 'M') await this.ui.ready(k, p);
     if (c.t === 'M') {
       if (chain) r = 'again'; if (full) this.P[p].st.full++; await this.ui.sweet(p, c, k, full); this.wipe(k); await this.ui.cleared(k);
-      if (full) for (const z of this.order(p)) await this.draw(z, 1, 'Poori Thali', p);
+      if (full) await this.drawAll(this.order(p), 'Poori Thali', p);
     } else await this.same(p, c, k);
     return r;
   }
@@ -201,9 +207,9 @@ class Game {
     const k = this.P[p].human ? await this.ui.pickThali('Which thali does the chipkali sit on?', free) : free.sort((a, b) => mine(a) - mine(b))[0]; this.liz[k] = {by: p, card: own ? c : null}; await this.ui.lizard(k);
   }
   async MereGharMein(p) {
-    const ks = [0, 1, 2].filter(k => !this.liz[k]), F = this.food(p); if (!F.length || !ks.length) { await this.ui.note('No food card to serve.', p); return }
-    let c, k; if (this.P[p].human) ({c, k} = await this.ui.pickServe('In your house, everything goes with everything. Serve any food card, anywhere.', c => c.t === 'P' ? [] : ks, null, true));
-    else { const o = F.filter(c => !this.where(c).length); c = this.worst(p, o.length ? o : F); k = this.one(ks) } await this.serve(p, c, k, null);
+    const F = this.food(p).filter(c => this.open(c).length); if (!F.length) { await this.ui.note('No food card to serve.', p); return }
+    let c, k; if (this.P[p].human) ({c, k} = await this.ui.pickServe('In your house, everything goes with everything. Serve any food card, anywhere.', c => c.t === 'P' ? [] : this.open(c), null, true));
+    else { const o = F.filter(c => !this.where(c).length); c = this.worst(p, o.length ? o : F); k = this.one(this.open(c)) } await this.serve(p, c, k, null);
   }
   async UltaTawa(p) { this.dir = -this.dir; if (this.n === 2) this.again = true; await this.ui.state() }
   async DabbaBadlo(p) { const z = await this.target(p, 'Whose dabba do you want?'); if (await this.hit(z, p, 'Dabba Badlo')) return; const a = this.P[p], b = this.P[z];[a.hand, b.hand] = [b.hand, a.hand]; a.shouted = b.shouted = a.forgot = b.forgot = false; await this.ui.swapped(p, z) }
@@ -246,7 +252,7 @@ class Game {
     }
   }
   async Buffet(p) { await this.round1(p, 'Buffet! Serve one card that fits.', c => this.where(c), 'Nothing for me') }
-  async Baarish(p) { await this.round1(p, 'Baarish! Serve one snack or drink on any thali, fit or no fit.', c => 'NQ'.includes(c.t) ? [0, 1, 2].filter(k => !this.liz[k]) : [], 'Not now') }
+  async Baarish(p) { await this.round1(p, 'Baarish! Serve one snack or drink on any thali, fit or no fit.', c => 'NQ'.includes(c.t) ? this.open(c) : [], 'Not now') }
 
   // how the computer players think. They see only their own cards, the thalis and how many cards the others hold.
   worst(p, F) { const n = {}; this.P[p].hand.forEach(c => n[c.t] = (n[c.t] || 0) + 1); const v = c => n[c.t] - (c.t === 'M' ? 1 : 0) - this.where(c).length * 1.2 - (c.name === 'Kachumbar' ? 3 : 0) + this.rng() * .3; return F.map(c => [v(c), c]).sort((a, b) => b[0] - a[0])[0][1] }
@@ -254,7 +260,7 @@ class Game {
   bot(p, ctx) {
     const me = this.P[p], h = me.hand, O = []; for (const c of h) for (const k of this.can(p, c, ctx)) O.push(k < 0 || c.t === 'P' ? {type: 'power', c, k: k < 0 ? undefined : k} : {type: 'serve', c, k});
     if (!O.length) {
-      const ks = this.washable(p, ctx), f = this.food(p); if (ks.length && !(me.easy && this.rng() < me.easy)) { if (f.some(c => START.includes(c.t))) return {type: 'wash', k: ks.sort((a, b) => this.T[a].length - this.T[b].length + (this.top(a).t === 'Q') * 9 - (this.top(b).t === 'Q') * 9)[0]} }
+      const ks = this.washable(p, ctx); if (ks.length && !(me.easy && this.rng() < me.easy)) return {type: 'wash', k: ks.sort((a, b) => this.T[a].length - this.T[b].length + (this.top(a)?.t === 'Q') * 9 - (this.top(b)?.t === 'Q') * 9)[0]};
       return {type: ctx.canDraw ? 'draw' : 'pass'};
     } if (me.easy && this.rng() < me.easy) return this.one(O);
     const F = this.food(p), W = h.length - F.length, min = Math.min(99, ...this.others(p).map(q => this.P[q].hand.length)), cnt = {}; h.forEach(c => cnt[c.t] = (cnt[c.t] || 0) + 1);
@@ -274,9 +280,9 @@ class Game {
   }
 
   // keeping a game for later
-  pack() { const c = x => x.real ? {i: x.real.id, n: x.t === 'W' ? null : x.name, d: x.down} : x.id; return JSON.stringify({v: 5, pw: this.usePowers, round: this.round, rounds: this.rounds, now: this.now, dir: this.dir, turns: this.turns, gas: this.gas, papa: this.papa, last: this.last, again: this.again, deck: this.deck.map(c), used: this.used.map(c), T: this.T.map(t => t.map(c)), liz: this.liz.map(l => l && {by: l.by, c: l.card && l.card.id}), P: this.P.map(p => ({...p, hand: p.hand.map(c)}))}) }
+  pack() { const c = x => x.real ? {i: x.real.id, n: x.t === 'W' ? null : x.name, d: x.down} : x.id; return JSON.stringify({v: 6, pw: this.usePowers, round: this.round, rounds: this.rounds, now: this.now, dir: this.dir, turns: this.turns, gas: this.gas, papa: this.papa, last: this.last, again: this.again, deck: this.deck.map(c), used: this.used.map(c), T: this.T.map(t => t.map(c)), liz: this.liz.map(l => l && {by: l.by, c: l.card && l.card.id}), P: this.P.map(p => ({...p, hand: p.hand.map(c)}))}) }
   static unpack(s, data, ui) {
-    const o = JSON.parse(s); if (o.v !== 5) return null; const g = new Game({data, ui, players: o.P, powers: o.pw, rounds: o.rounds}), c = x => { if (typeof x === 'number') return g.byId[x]; const r = g.byId[x.i]; if (!x.n) return {id: r.id, t: 'W', name: 'Tadka', d: r.d, real: r}; const f = data.food.find(f => f.name === x.n); return {id: r.id, t: f.t, name: f.name, d: f, real: r, down: x.d} };
+    const o = JSON.parse(s); if (o.v !== 6) return null; const g = new Game({data, ui, players: o.P, powers: o.pw, rounds: o.rounds}), c = x => { if (typeof x === 'number') return g.byId[x]; const r = g.byId[x.i]; if (!x.n) return {id: r.id, t: 'W', name: 'Tadka', d: r.d, real: r}; const f = data.food.find(f => f.name === x.n); return {id: r.id, t: f.t, name: f.name, d: f, real: r, down: x.d} };
     for (const k of ['round', 'now', 'dir', 'turns', 'gas', 'papa', 'last', 'again']) g[k] = o[k]; g.deck = o.deck.map(c); g.used = o.used.map(c); g.T = o.T.map(t => t.map(c)); g.liz = o.liz.map(l => l && {by: l.by, card: l.c ? g.byId[l.c] : null}); g.P = o.P.map(p => ({...p, hand: p.hand.map(c)})); return g.count() === g.all.length ? g : null;
   }
 }
