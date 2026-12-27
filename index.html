@@ -1,52 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Kachumbar - the desi thali card game</title>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#17100c"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Kachumbar"><meta name="format-detection" content="telephone=no">
-<meta name="description" content="Rajma on chawal, yes. Bharta on chawal, never. Build three thalis at a dhaba at night, make jodis and finish your tiffin first. Free in the browser.">
-<meta property="og:title" content="Kachumbar - the desi thali card game"><meta property="og:description" content="Rajma on chawal, yes. Bharta on chawal, never. Sit down at the dhaba and play."><meta property="og:type" content="website"><meta property="og:url" content="https://dhruvg0ya1.github.io/kachumbar-game/"><meta property="og:image" content="https://dhruvg0ya1.github.io/kachumbar-game/img/share.jpg"><link rel="canonical" href="https://dhruvg0ya1.github.io/kachumbar-game/"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="img/icon.png"><link rel="apple-touch-icon" href="img/icon.png"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="style.css"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "VideoGame", "name": "Kachumbar", "alternateName": "कचुंबर", "url": "https://dhruvg0ya1.github.io/kachumbar-game/", "image": "https://dhruvg0ya1.github.io/kachumbar-game/img/share.jpg", "description": "A free desi thali card game in the browser. Serve only what is really eaten together.", "genre": ["Card game", "Casual"], "gamePlatform": ["Web browser"], "applicationCategory": "Game", "operatingSystem": "Any", "inLanguage": ["en", "hi"], "numberOfPlayers": {"@type": "QuantitativeValue", "minValue": 1, "maxValue": 4}, "author": {"@type": "Person", "name": "Dhruv Goyal"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "INR"}}</script></head>
-<body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-<symbol id="B" viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="3.4"/><g fill="currentColor"><ellipse cx="14" cy="14" rx="3.6" ry="2.6"/><ellipse cx="26" cy="13" rx="2.6" ry="2"/><ellipse cx="27" cy="24" rx="3.8" ry="2.8"/><ellipse cx="16" cy="27" rx="3" ry="2.2"/></g></symbol>
-<symbol id="S" viewBox="0 0 40 40"><path d="M20 38C20 30 19 25 20 18M20 25C8 27 3 19 4 8c11-1 17 6 16 17M20 21c-1-10 5-17 16-17 1 11-5 18-16 17" fill="currentColor" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
-<symbol id="X" viewBox="0 0 40 40"><path d="M12 3h16v6H12zM11 11h18c7 5 7 26-2 26H13c-9 0-9-21-2-26z" fill="currentColor"/></symbol>
-<symbol id="Q" viewBox="0 0 40 40"><path d="M6 13h28l-5 24H11z" fill="currentColor"/><path d="M14 9c-3-3 3-4 0-8M24 9c-3-3 3-4 0-8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
-<symbol id="N" viewBox="0 0 40 40"><path d="M20 3c2 0 3 2 4 4l13 24c2 4 0 6-4 6H7c-4 0-6-2-4-6L16 7c1-2 2-4 4-4z" fill="currentColor"/></symbol>
-<symbol id="M" viewBox="0 0 40 40"><path d="M20 20c1-4 7-2 6 3-1 6-10 7-13 1-4-8 4-16 12-14 10 2 13 14 7 21-7 8-21 6-26-4" fill="none" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"/></symbol>
-<symbol id="P" viewBox="0 0 40 40"><path d="M24 1 7 23h11l-4 16 19-24H21z" fill="currentColor"/></symbol>
-<symbol id="W" viewBox="0 0 40 40"><path d="M20 3c5 8 11 11 11 21a11 11 0 0 1-22 0c0-5 3-7 4-12 3 2 5 4 5 7 3-4 3-9 2-16z" fill="currentColor"/></symbol>
-<symbol id="arch" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 100V46C0 34 7 32 9 25 12 15 22 16 28 11 36 5 42 8 50 0c8 8 14 5 22 11 6 5 16 4 19 14 2 7 9 9 9 21v54z" fill="currentColor"/></symbol>
-<symbol id="flower" viewBox="-50 -50 100 100"><g fill="currentColor"><g id="pt"><ellipse cy="-33" rx="8" ry="15"/><ellipse cy="33" rx="8" ry="15"/></g><use href="#pt" transform="rotate(30)"/><use href="#pt" transform="rotate(60)"/><use href="#pt" transform="rotate(90)"/><use href="#pt" transform="rotate(120)"/><use href="#pt" transform="rotate(150)"/><circle r="12"/></g></symbol>
-</defs></svg>
-
-<div id="safe" aria-hidden="true"></div>
-<div id="world" aria-hidden="true"><div id="far"></div><div id="fire"></div><div id="cast"></div><div id="table"></div><div id="shade"></div></div>
-
-<header id="nav"><a class="logo" href="#/">Kachumbar</a><nav><a class="ob" href="#/daily"><span class="cal" aria-hidden="true"><i></i><b></b></span><span>Daily</span></a><a class="ob" href="#/rules"><img src="img/props/menu.webp" alt=""><span>Rules</span></a><a class="ob" href="#/cards"><img src="img/props/cards.webp" alt=""><span>Cards</span></a><a class="ob go" href="#/play"><img src="img/props/bell.webp" alt=""><span>Play</span></a></nav></header>
-
-<main id="home" class="page">
-  <section class="hero"><div class="lines"><h1><span>Kachumbar</span><i lang="hi">कचुंबर</i></h1><p class="big">Rajma on chawal, yes. Bharta on chawal, never.</p><p>A card game at a dhaba at night. Serve only what really goes together, make famous jodis, and empty your tiffin before the others do.</p><div class="acts"><a class="btn main" href="#/play">Sit down and play</a><a class="btn" href="#/daily" id="todays">Today's ten plates</a></div><p id="resume" hidden></p></div></section>
-  <section class="solid quiz"><div class="wide"><h2>Does it go?</h2><p>The whole game is this one question. Try it.</p><div id="quiz"></div><a class="btn main" href="#/daily">Ten plates a day, the same for everybody</a></div></section>
-  <section class="solid how"><div class="wide"><h2>One evening at the dhaba</h2><div id="how"></div><a class="btn main" href="#/play">Deal me in</a></div></section>
-  <section class="solid meet"><div class="wide"><h2>They are already sitting there</h2><div id="meet"></div></div></section>
-  <section class="solid pow"><div class="wide"><h2>And then somebody plays a power</h2><p>They change cards, thalis and turns. Nothing else.</p></div><div id="powers"></div></section>
-  <footer class="solid"><div class="wide"><b class="logo">Kachumbar</b><p>An idea by Sarthak and Dhruv. Made by Dhruv Goyal. No account, and no ads or cookies of ours.</p><nav><a href="#/play">Play</a><a href="#/daily">Today's ten</a><a href="#/rules">Rules</a><a href="#/cards">All cards</a></nav><p class="own">Visits are counted with <a href="https://www.goatcounter.com/help/privacy" rel="noopener">GoatCounter</a>, without cookies and without names. The songs on the TV play from their official videos on YouTube, under YouTube's own rules. Switch the TV off and nothing is loaded from there.</p></div></footer>
-</main>
-<main id="daily" class="page" hidden></main>
-<main id="rules" class="page" hidden><div class="wide" id="rulebook"></div></main>
-<main id="cards" class="page" hidden><div class="wide"><h1>Every card</h1><p>Tap a card to see everything it goes with.</p><div class="tools"><input id="find" type="search" placeholder="Search a dish, like dosa" aria-label="Search a dish"><div id="kinds" role="group" aria-label="Kind of card"></div></div><div id="grid"></div></div></main>
-
-<main id="play" hidden>
-  <div id="seats"></div><div id="thalis"></div>
-  <button id="deck" aria-label="Take a card"><span class="back"></span><span class="back"></span><span class="back"></span><b></b></button>
-  <button id="used" aria-label="Last power played"><span class="pile"></span><b></b></button>
-  <div id="you"><img src="img/cast/you-idle.webp" alt=""><div><b>You</b><span id="plates"></span><small id="mine"></small></div></div>
-  <div id="bar" role="status"><p></p><div class="btns"></div></div>
-  <div id="hand" aria-label="Your cards"></div>
-  <button id="shout" hidden>Kachumbar!</button>
-  <div id="top"><a href="#/" class="logo">Kachumbar</a><span id="round"></span><div><button class="ob" data-t="rules"><img src="img/props/menu.webp" alt=""><span>Rules</span></button><button class="ob" data-t="song" aria-pressed="false"><img src="img/props/tv.webp" alt=""><span>TV</span></button><button class="ob" data-t="sound" aria-pressed="true"><img src="img/props/horn.webp" alt=""><span>Sound</span></button><button class="ob" data-t="menu"><img src="img/props/tiffin.webp" alt=""><span>Menu</span></button></div></div>
-  <div id="logbox"><button id="logbtn" class="ob" aria-expanded="false"><img src="img/props/bills.webp" alt=""><span>Logs</span></button><ol id="log"></ol></div>
-</main>
-<div id="cine" aria-live="polite"></div><canvas id="fx" aria-hidden="true"></canvas>
-<div id="sheet" hidden></div><div id="look" hidden></div>
-<script src="data.js"></script><script src="engine.js"></script><script src="fx.js"></script><script src="ui.js"></script><script src="chotu.js"></script><script src="songs.js"></script><script src="tv.js"></script><script src="share.js"></script><script src="game.js"></script><script src="daily.js"></script><script src="site.js"></script>
-</body></html>
+<html lang="en"><head><meta charset="utf-8"><title>Kachumbar - the desi thali card game</title><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="canonical" href="https://kachumbar.pages.dev/">
+<meta name="description" content="Kachumbar has moved to kachumbar.pages.dev"><meta property="og:title" content="Kachumbar - the desi thali card game"><meta property="og:description" content="Rajma on chawal, yes. Bharta on chawal, never. Sit down at the dhaba and play."><meta property="og:image" content="https://kachumbar.pages.dev/img/share.jpg"><meta property="og:url" content="https://kachumbar.pages.dev/"><meta name="twitter:card" content="summary_large_image">
+<script>location.replace('https://kachumbar.pages.dev/' + location.search + location.hash)</script><meta http-equiv="refresh" content="1;url=https://kachumbar.pages.dev/"></head>
+<body style="background:#17100c;color:#fff1d8;font:18px sans-serif;padding:40px"><p>The dhaba has a new address: <a style="color:#f6a81c" href="https://kachumbar.pages.dev/">kachumbar.pages.dev</a></p></body></html>
