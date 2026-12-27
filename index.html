@@ -21,7 +21,7 @@
 <div id="safe" aria-hidden="true"></div>
 <div id="world" aria-hidden="true"><div id="far"></div><div id="fire"></div><div id="cast"></div><div id="table"></div><div id="shade"></div></div>
 
-<header id="nav"><a class="logo" href="#/">Kachumbar</a><nav><a href="#/daily">Daily</a><a href="#/rules">Rules</a><a href="#/cards">Cards</a><a class="go" href="#/play">Play</a></nav></header>
+<header id="nav"><a class="logo" href="#/">Kachumbar</a><nav><a class="ob" href="#/daily"><span class="cal" aria-hidden="true"><i></i><b></b></span><span>Daily</span></a><a class="ob" href="#/rules"><img src="img/props/menu.webp" alt=""><span>Rules</span></a><a class="ob" href="#/cards"><img src="img/props/cards.webp" alt=""><span>Cards</span></a><a class="ob go" href="#/play"><img src="img/props/bell.webp" alt=""><span>Play</span></a></nav></header>
 
 <main id="home" class="page">
   <section class="hero"><div class="lines"><h1><span>Kachumbar</span><i lang="hi">कचुंबर</i></h1><p class="big">Rajma on chawal, yes. Bharta on chawal, never.</p><p>A card game at a dhaba at night. Serve only what really goes together, make famous jodis, and empty your tiffin before the others do.</p><div class="acts"><a class="btn main" href="#/play">Sit down and play</a><a class="btn" href="#/daily" id="todays">Today's ten plates</a></div><p id="resume" hidden></p></div></section>
@@ -29,7 +29,7 @@
   <section class="solid how"><div class="wide"><h2>One evening at the dhaba</h2><div id="how"></div><a class="btn main" href="#/play">Deal me in</a></div></section>
   <section class="solid meet"><div class="wide"><h2>They are already sitting there</h2><div id="meet"></div></div></section>
   <section class="solid pow"><div class="wide"><h2>And then somebody plays a power</h2><p>They change cards, thalis and turns. Nothing else.</p></div><div id="powers"></div></section>
-  <footer class="solid"><div class="wide"><b class="logo">Kachumbar</b><p>An idea by Sarthak and Dhruv. Made by Dhruv Goyal. No account, no ads, no cookies.</p><nav><a href="#/play">Play</a><a href="#/daily">Today's ten</a><a href="#/rules">Rules</a><a href="#/cards">All cards</a></nav><p class="own">Visits are counted with <a href="https://www.goatcounter.com/help/privacy" rel="noopener">GoatCounter</a>, without cookies and without names.</p></div></footer>
+  <footer class="solid"><div class="wide"><b class="logo">Kachumbar</b><p>An idea by Sarthak and Dhruv. Made by Dhruv Goyal. No account, and no ads or cookies of ours.</p><nav><a href="#/play">Play</a><a href="#/daily">Today's ten</a><a href="#/rules">Rules</a><a href="#/cards">All cards</a></nav><p class="own">Visits are counted with <a href="https://www.goatcounter.com/help/privacy" rel="noopener">GoatCounter</a>, without cookies and without names. The songs on the TV play from their official videos on YouTube, under YouTube's own rules. Switch the TV off and nothing is loaded from there.</p></div></footer>
 </main>
 <main id="daily" class="page" hidden></main>
 <main id="rules" class="page" hidden><div class="wide" id="rulebook"></div></main>
@@ -43,10 +43,10 @@
   <div id="bar" role="status"><p></p><div class="btns"></div></div>
   <div id="hand" aria-label="Your cards"></div>
   <button id="shout" hidden>Kachumbar!</button>
-  <div id="top"><a href="#/" class="logo">Kachumbar</a><span id="round"></span><div><button data-t="rules">Rules</button><button data-t="song" aria-pressed="false">Music</button><button data-t="sound" aria-pressed="true">Sound</button><button data-t="menu">Menu</button></div></div>
-  <div id="logbox"><button id="logbtn" aria-expanded="false">Logs</button><ol id="log"></ol></div>
+  <div id="top"><a href="#/" class="logo">Kachumbar</a><span id="round"></span><div><button class="ob" data-t="rules"><img src="img/props/menu.webp" alt=""><span>Rules</span></button><button class="ob" data-t="song" aria-pressed="false"><img src="img/props/tv.webp" alt=""><span>TV</span></button><button class="ob" data-t="sound" aria-pressed="true"><img src="img/props/horn.webp" alt=""><span>Sound</span></button><button class="ob" data-t="menu"><img src="img/props/tiffin.webp" alt=""><span>Menu</span></button></div></div>
+  <div id="logbox"><button id="logbtn" class="ob" aria-expanded="false"><img src="img/props/bills.webp" alt=""><span>Logs</span></button><ol id="log"></ol></div>
 </main>
 <div id="cine" aria-live="polite"></div><canvas id="fx" aria-hidden="true"></canvas>
 <div id="sheet" hidden></div><div id="look" hidden></div>
-<script src="data.js"></script><script src="engine.js"></script><script src="fx.js"></script><script src="ui.js"></script><script src="share.js"></script><script src="game.js"></script><script src="daily.js"></script><script src="site.js"></script>
+<script src="data.js"></script><script src="engine.js"></script><script src="fx.js"></script><script src="ui.js"></script><script src="chotu.js"></script><script src="songs.js"></script><script src="tv.js"></script><script src="share.js"></script><script src="game.js"></script><script src="daily.js"></script><script src="site.js"></script>
 </body></html>

@@ -25,9 +25,9 @@ class Game {
   real(c) { return c.real || c }
   top(k) { return this.T[k][this.T[k].length - 1] }
   food(p) { return this.P[p].hand.filter(c => c.t !== 'P') }
-  // several people on one phone: before a question the phone goes to the one who is asked
-  get shared() { return this.P.filter(p => p.human).length > 1 }
-  async who(p, turn) { if (this.ui.hand && this.shared) await this.ui.hand(p, turn); return this.ui }
+  // several people on one phone: before a question the phone goes to the one who is asked. net: everybody on a phone of his own, then ui.at(p) asks him there
+  get shared() { return !this.net && this.P.filter(p => p.human).length > 1 }
+  async who(p, turn) { if (this.net) return this.ui.at(p); if (this.ui.hand && this.shared) await this.ui.hand(p, turn); return this.ui }
   s(p, one, many) { return this.P[p].human && !this.shared ? 'You ' + one : this.P[p].name + ' ' + many }
 
   // what goes with what
@@ -134,19 +134,25 @@ class Game {
   }
   wipe(k) { this.used.push(...this.T[k].splice(0).map(this.real)) }
   async same(p, c, k) {
+    const has = z => this.P[z].hand.length > 1 && this.P[z].hand.find(y => y.name === c.name);
+    if (this.net) { // on phones of their own everybody who has the card is asked at the same moment, the first one to throw it wins
+      const Z = this.order(p).filter(z => this.P[z].human && has(z)), z = Z.length ? await this.ui.race(Z, has, k, p) : null, m = z !== null && has(z);
+      if (m) { this.pull(z, m); this.T[k].push(m); await this.ui.sameDone(z, m, k); return }
+    }
     for (const z of this.order(p).sort((a, b) => !!this.P[b].human - !!this.P[a].human)) {
       const m = this.P[z].hand.find(y => y.name === c.name); if (!m || this.P[z].hand.length < 2) continue;
-      if (this.P[z].human ? !this.shared && await (await this.who(z)).same(m, k, p) : this.rng() < .7) { this.pull(z, m); this.T[k].push(m); await this.ui.sameDone(z, m, k); return }
+      if (this.P[z].human ? !this.shared && !this.net && await (await this.who(z)).same(m, k, p) : this.rng() < .7) { this.pull(z, m); this.T[k].push(m); await this.ui.sameDone(z, m, k); return }
     }
   }
   async shouts(p) {
     for (let q = 0; q < this.n; q++) {
       const x = this.P[q]; if (x.hand.length !== 1) { x.shouted = x.forgot = false; continue } if (x.shouted) continue;
-      if (x.human) { if (q !== p || !x.two) { x.shouted = true; await this.ui.shouted(q) } else { await this.ui.caughtYou(this.others(q)[0]); await this.draw(q, 2, 'forgot to shout Kachumbar') } }
+      if (x.human && this.net) { if (x.forgot) continue; if (q !== p || !x.two) { x.shouted = true; await this.ui.shouted(q) } else { x.forgot = true; await this.ui.forgot(q) } } // the others may catch him now, until he shouts or it is his turn again
+      else if (x.human) { if (q !== p || !x.two) { x.shouted = true; await this.ui.shouted(q) } else { await this.ui.caughtYou(this.others(q)[0]); await this.draw(q, 2, 'forgot to shout Kachumbar') } }
       else if (x.forgot) continue; else if (this.rng() < .85) { x.shouted = true; await this.ui.shouted(q) } else { x.forgot = true; await this.ui.forgot(q) }
     }
   }
-  shout(q) { const x = this.P[q]; if (x.hand.length > 2 || x.shouted) return false; x.shouted = true; return true }
+  shout(q) { const x = this.P[q]; if (x.hand.length > 2 || x.shouted) return false; x.shouted = true; x.forgot = false; return true }
   caught(q) { const x = this.P[q]; if (!x.forgot || x.hand.length !== 1) return null; x.forgot = false; return this.take(q, 2) }
   async blind(p) {
     const me = this.P[p]; await this.ui.dark(p, true); const c = me.human ? await (await this.who(p)).pickBlind(this.shuffle(me.hand.slice())) : this.one(me.hand), ks = this.where(c).filter(() => c.t !== 'P');
@@ -197,7 +203,8 @@ class Game {
   async GasKhatam(p) { this.gas = p; await this.ui.state() }
   async LightGayi(p, c, nx) { if (!await this.hit(nx, p, 'Light Gayi')) { this.P[nx].blind = true; await this.ui.state() } }
   async Mehmaan() {
-    const out = []; for (let z = 0; z < this.n; z++) { const n = Math.min(2, this.P[z].hand.length); if (this.P[z].human) out[z] = await (await this.who(z)).pickCards(`Pick ${n === 1 ? 'one card' : 'two cards'} for ${this.P[(z + 1) % this.n].name}`, n) }
+    const out = [], ask = async z => { const n = Math.min(2, this.P[z].hand.length); if (this.P[z].human) out[z] = await (await this.who(z)).pickCards(`Pick ${n === 1 ? 'one card' : 'two cards'} for ${this.P[(z + 1) % this.n].name}`, n) };
+    if (this.net) await Promise.all(this.P.map((_, z) => ask(z))); else for (let z = 0; z < this.n; z++) await ask(z);
     for (let z = 0; z < this.n; z++) if (out[z]) out[z].forEach(c => this.pull(z, c)); else { out[z] = []; for (let i = Math.min(2, this.P[z].hand.length); i > 0; i--) { const c = this.shed(z); this.pull(z, c); out[z].push(c) } }
     for (let z = 0; z < this.n; z++) this.give((z + 1) % this.n, ...out[z]); await this.ui.passed(out);
   }

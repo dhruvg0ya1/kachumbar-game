@@ -18,6 +18,8 @@ const DRAW = {
   bubble(p) { g.strokeStyle = 'rgba(214,240,255,.85)'; g.lineWidth = 1.6; g.beginPath(); g.arc(0, 0, p.s, 0, 7); g.stroke(); g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(-p.s * .35, -p.s * .4, p.s * .16, 0, 7); g.fill() },
   puff(p) { const r = p.s * (1 + p.t * 1.5), q = g.createRadialGradient(0, 0, 0, 0, 0, r); q.addColorStop(0, `rgba(${p.c},${.17 * p.a})`); q.addColorStop(1, `rgba(${p.c},0)`); g.fillStyle = q; g.fillRect(-r, -r, 2 * r, 2 * r) }
 };
+// an animation is over when it says so, or when its time is long up: no browser can make the game stand still
+Fx.end = a => { const t = a.effect.getComputedTiming().endTime; return Promise.race([a.finished.catch(() => { }), new Promise(r => setTimeout(r, t * 1.5 + 900))]) };
 Fx.start = el => { cv = el; g = cv.getContext('2d'); addEventListener('resize', size); size() };
 function size() { if (!cv) return; D = Math.min(devicePixelRatio || 1, 1.75); W = innerWidth; H = innerHeight; cv.width = W * D; cv.height = H * D }
 function run() { if (!busy) { busy = true; last = performance.now(); requestAnimationFrame(step) } }
