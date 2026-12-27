@@ -44,7 +44,7 @@ function route() {
   const p = ({'#/play': 'play', '#/rules': 'rules', '#/cards': 'cards', '#/daily': 'daily'})[location.hash.split('?')[0]] || 'home', was = document.body.dataset.page; document.body.dataset.page = p; UI.close(); UI.unsheet(); for (const i of ['home', 'daily', 'rules', 'cards', 'play']) $('#' + i).hidden = i !== p; if (was === 'play' && p !== 'play') { UI.leave(); Fx.steam([]); Fx.rain(0) }
   if (!did[p]) { did[p] = 1; if (p === 'home') home(); if (p === 'rules') { $('#rulebook').innerHTML = UI.rules(); UI.wire($('#rulebook')) } if (p === 'cards') grid() }
   $('#cast').innerHTML = p === 'home' || p === 'daily' ? ['chacha', 'bunty', 'guddi'].map(f => `<img src="img/cast/${f}-idle.webp" data-f="${f}" alt="">`).join('') : ''; if (p === 'home') { const s = store.get('game', null), r = $('#resume'); r.hidden = !s; if (s) r.innerHTML = '<a href="#/play">Your last table is still laid. Go on eating</a>' }
-  scrollTo(0, 0); if (p === 'daily') UI.daily(); UI.lay(); if (p === 'play') UI.open(); UI.count(p);
+  scrollTo(0, 0); if (p === 'daily') UI.daily(); UI.lay(); if (p === 'play') UI.open(); UI.count(p, 1);
 }
 setInterval(() => { if (document.hidden || !['home', 'daily'].includes(document.body.dataset.page)) return; const i = one($$('#cast img')); if (!i || i.dataset.hold) return; const m = one(['blink', 'blink', 'blink', 'happy', 'think', 'sly']); i.src = `img/cast/${i.dataset.f}-${m}.webp`; setTimeout(() => i.dataset.hold || (i.src = `img/cast/${i.dataset.f}-idle.webp`), m === 'blink' ? 140 : 1700) }, 1600);
 addEventListener('hashchange', route); route(); if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });

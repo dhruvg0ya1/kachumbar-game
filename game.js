@@ -28,7 +28,7 @@ function build() {
 function place() { if (!G) return; const s = spots(), sb = $('#shout'), home = V.tall ? bar : play; if (sb.parentNode !== home) home.append(sb); $$('.thali').forEach((t, k) => Object.assign(t.style, {left: s.thali[k].x + 'px', top: s.thali[k].y + 'px', width: s.thali[k].w + 'px'})); $$('.seat').forEach((e, i) => Object.assign(e.style, {left: s.seat[i].x + 'px', top: s.seat[i].y + 'px', height: s.seat[i].h + 'px'})); layHand(); steam() }
 addEventListener('laid', () => { if (G && document.body.dataset.page === 'play') place() });
 const thali = k => $(`.thali[data-k="${k}"]`), seat = p => $(`.seat[data-p="${p}"]`), lap = {getBoundingClientRect: () => ({left: V.W / 2 - 40, top: V.H - 170 * V.u, width: 80, height: 110})}, spot = p => p === me ? V.tall ? lap : $('#you') : $('.who', seat(p));
-const HOT = 'SQB', hot = c => c && (HOT.includes(c.t) || ['Samosa', 'Pakora', 'Maggi', 'Momos', 'Kachori'].includes(c.name)) && !['Lassi', 'Chaas', 'Nimbu Pani', 'Ganne ka Ras'].includes(c.name);
+const HOT = 'SQB', hot = c => c && (HOT.includes(c.t) || ['Samosa', 'Pakora', 'Masala Noodles', 'Momos', 'Kachori'].includes(c.name)) && !['Lassi', 'Chaas', 'Nimbu Pani', 'Ganne ka Ras'].includes(c.name);
 function steam() { const s = spots(); Fx.steam([0, 1, 2].filter(k => hot(G.top(k))).map(k => ({x: s.thali[k].x, y: s.thali[k].y - s.thali[k].w * (V.tall ? .42 : .36), w: s.thali[k].w * .12, rate: 7, z: s.thali[k].w / 260}))) }
 
 // ---------- drawing the state
@@ -266,7 +266,7 @@ async function effect(n, p, k) {
   else if (n === 'Namak Zyada') { Fx.play('salt'); Fx.shower('dot', 140, {s: 3, g: 900, colours: ['#fff', '#eef3f7']}); await wait(500) }
   else if (n === 'Dhaniya Free') { Fx.burst('leaf', ...C, 70, {s: 15, v: 700, g: 300, sway: 30, colours: ['#5fa62c', '#3f8a24', '#86c440']}); await wait(300) }
   else if (n === 'Ulta Tawa') { Fx.play('swoosh'); render(); await wait(200) } else if (n === 'Buffet') { Fx.play('full'); Fx.shower('petal', 60) } else if (n === 'Nimbu Mirchi') { Fx.play('slash'); shake(8); Fx.burst(['mirch', 'dot'], ...C, 40, {s: 16, colours: ['#f4e04a', '#ffe96b']}) }
-  else if (n === 'Mere Ghar Mein' || n === 'Damaad Ji') Fx.burst('petal', ...C, 40); else if (n === 'Hajmola' || n === 'Saunf') Fx.burst(['dot', 'leaf'], ...C, 50, {s: 9, colours: n === 'Saunf' ? ['#a9bf4e', '#f2689c', '#fff'] : ['#6a2a10', '#ffd65a']}); else if (n === 'Papa') { Fx.play('bad'); render(); await wait(300) }
+  else if (n === 'Mere Ghar Mein' || n === 'Damaad Ji') Fx.burst('petal', ...C, 40); else if (n === 'Hazma Goli' || n === 'Saunf') Fx.burst(['dot', 'leaf'], ...C, 50, {s: 9, colours: n === 'Saunf' ? ['#a9bf4e', '#f2689c', '#fff'] : ['#6a2a10', '#ffd65a']}); else if (n === 'Papa') { Fx.play('bad'); render(); await wait(300) }
 }
 function grab(q) { const got = G.caught(q); if (!got) return; Fx.play('bad'); mood(q, 'shock'); note(`You caught ${nm(q)}. No shout, two cards`); toast(`Caught! ${nm(q)} takes two cards.`); render(); const d = $('#deck').getBoundingClientRect(); got.forEach((_, i) => fly(back, d, spot(q).getBoundingClientRect(), {delay: i * 100, w: 80 * V.u, s1: .5})) }
 $('#shout').onclick = async () => { if (!G || !G.shout(me)) return; $('#shout').hidden = true; note('<b>You shouted Kachumbar!</b>'); await yell(me, 'Everybody heard you. Now go down to one card.') };

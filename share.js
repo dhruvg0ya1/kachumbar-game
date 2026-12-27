@@ -1,10 +1,11 @@
 // Sharing: a picture drawn from the game's own art, a text with the link, and the ways to send it
 (function () {
 'use strict'; const HOME = 'https://dhruvg0ya1.github.io/kachumbar-game/', link = p => HOME + (p || '');
-// counting visits without cookies: put the GoatCounter code here once the account exists. Empty: nothing is counted and nothing is sent
-const CODE = '', count = name => { if (CODE && location.protocol === 'https:') new Image().src = `https://${CODE}.goatcounter.com/count?p=${encodeURIComponent(name)}&e=true&rnd=${Math.random().toString(36).slice(2, 8)}` };
+// counting visits with GoatCounter: no cookies, no names. A page is a visit, everything else is an event. Test browsers and copies on other addresses are not counted
+const CODE = 'dhruvg0yal', LIVE = location.origin + '/kachumbar-game/' === HOME && !navigator.webdriver; let from = document.referrer;
+const count = (name, page) => { if (!CODE || !LIVE) return; const q = new URLSearchParams({p: page ? '/' + (name === 'home' ? '' : name) : name, t: name, s: screen.width, rnd: Math.random().toString(36).slice(2, 8)}); if (page) { if (from) q.set('r', from); from = ''; if (location.search) q.set('q', location.search) } else q.set('e', 'true'); new Image().src = `https://${CODE}.goatcounter.com/count?${q}` };
 // how many are new, and how many come back the next day and after a week. Only the day of the first visit is kept, on the player's own phone
-{ const d = Math.floor((Date.now() + 198e5) / 864e5), S = UI.store.get('since', null); if (!S) { UI.store.set('since', {d, k: []}); count('new-player') } else for (const [k, a, b] of [['back-next-day', 1, 1], ['back-after-a-week', 7, 13]]) if (d - S.d >= a && d - S.d <= b && !S.k.includes(k)) { S.k.push(k); UI.store.set('since', S); count(k) } }
+{ const d = Math.floor((Date.now() + 198e5) / 864e5), S = UI.store.get('first', null); if (!S) { UI.store.set('first', {d, k: []}); count('new-player') } else for (const [k, a, b] of [['back-next-day', 1, 1], ['back-after-a-week', 7, 13]]) if (d - S.d >= a && d - S.d <= b && !S.k.includes(k)) { S.k.push(k); UI.store.set('first', S); count(k) } }
 const load = src => new Promise((r, x) => { const i = new Image(); i.onload = () => r(i); i.onerror = x; i.src = src });
 // a square picture, 1080 x 1080: {faces: [[file, x, size]], top, head, sub, rows: [[left, right, gold]], dots: [bool]}
 async function poster(o) {
